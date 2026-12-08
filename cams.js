@@ -120,7 +120,11 @@ window.CAMS = {
     "specialOn": "",
     "specialOff": "",
     "elements": [
-      "dance"
+      "dance",
+      "show_ass",
+      "show_breasts",
+      "masturbation"
+      //"greeting"
     ]
 }
 };
