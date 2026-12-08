@@ -59,13 +59,13 @@ window.CAMS = {
         "level_9_fuck"
       ]
     },
-  { "id": 472074, "label": "aaa" },
-  { "id": 472075, "label": "bbb" },
-  { "id": 472072, "label": "ccc" },
-  { "id": 472080, "label": "ddd" },
-  { "id": 472082, "label": "eee" },
-  { "id": 472081, "label": "fff" },
-  { "id": 472073, "label": "ggg" }
+  { "id": "472074", "label": "aaa", "roulette": true },
+  { "id": "472075", "label": "bbb", "roulette": true },
+  { "id": "472072", "label": "ccc", "roulette": true },
+  { "id": "472080", "label": "ddd", "roulette": true },
+  { "id": "472082", "label": "eee", "roulette": true },
+  { "id": "472081", "label": "fff", "roulette": true },
+  { "id": "472073", "label": "ggg", "roulette": true }
   ],
   "cams": {
     "url": "https://s3mdc.b-cdn.net/cams/{{id}}/{{element}}.mp4",
