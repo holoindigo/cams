@@ -220,7 +220,11 @@ let idleN = 0;       // idle en cours
 
 const clean = a => (Array.isArray(a) ? a : []).map(s => String(s).trim()).filter(Boolean);
 const seg = s => s.split('/').map(encodeURIComponent).join('/');
-const url = el => tpl.replace(/\{\{\s*(id|element)\s*\}\}/g, (_, k) => seg(k === 'id' ? id : el));
+const fill = (t, el) => t.replace(/\{\{\s*(id|element)\s*\}\}/g, (_, k) => seg(k === 'id' ? id : el));
+const url = el => fill(tpl, el);
+// Vidéos d'attente : "idleUrl" de la catégorie si présente (ex. roulette), sinon la même url que les éléments
+let idleTpl = '';
+const iurl = el => fill(idleTpl || tpl, el);
 const nextIdleN = () => (idleN + 1) % idles.length;
 
 // ---------- Libellés et miniatures des ids ----------
@@ -250,7 +254,7 @@ function setId(i){
 function applyIdLists(){
   const p = per.get(id);
   if (!p) return;
-  tpl = p.tpl;
+  tpl = p.tpl; idleTpl = p.idleTpl;
   variant = p.variant;
   $('varBtn').hidden = !variant;
   if (variant) { $('varBtn').title = variant.label; $('varBtn').setAttribute('aria-label', variant.label); }
@@ -368,7 +372,7 @@ function swapTo(n){
   old.pause();
   syncToggle(); $('pz').hidden = true;
   // Précharge le prochain idle : c'est toujours la vidéo qui suit (fin d'un idle comme fin d'un élément)
-  const u = idles.length ? url(vname(idles[nextIdleN()])) : '';
+  const u = idles.length ? iurl(vname(idles[nextIdleN()])) : '';
   if (u && old.dataset.src !== u) { old.dataset.src = u; old.src = u; old.load(); }
 }
 for (const x of vids) {
@@ -426,7 +430,7 @@ const vname = name => (variantOn && variant && (!variant.only || variant.only.ha
   ? variant.file.replace(/\{\{\s*element\s*\}\}/g, name) : name;
 function playIdle(){
   if (!idles.length) { playElement(Math.max(idx, 0)); return; }   // "idle": 0 → pas d'attente, l'élément tourne en boucle
-  mode = 'idle'; idx = -1; play(url(vname(idles[idleN]))); ui();
+  mode = 'idle'; idx = -1; play(iurl(vname(idles[idleN]))); ui();
 }
 function nextIdle(){ idleN = nextIdleN(); playIdle(); }
 function playElement(i){ mode = 'element'; idx = i; play(url(vname(elements[i]))); ui(); }
@@ -436,7 +440,8 @@ function playElement(i){ mode = 'element'; idx = i; play(url(vname(elements[i]))
 // - Sinon, la vidéo en cours passe à sa version special (ou normale) à la même position, si elle en a une.
 $('varBtn').onclick = () => {
   const name = mode === 'element' ? elements[idx] : mode === 'idle' ? idles[idleN] : null;
-  const before = name ? url(vname(name)) : '';
+  const U = mode === 'idle' ? iurl : url;
+  const before = name ? U(vname(name)) : '';
   variantOn = !variantOn;
   $('varBtn').setAttribute('aria-pressed', variantOn);
   refreshChips(true);
@@ -444,10 +449,10 @@ $('varBtn').onclick = () => {
   const trans = variant && (variantOn ? variant.on : variant.off);
   if (!trans && mode === 'element' && isLocked(idx)) { playIdle(); return; }   // vidéo en cours masquée → attente
   if (trans) { mode = 'transition'; idx = -1; play(url(trans)); ui(); return; }
-  const after = name ? url(vname(name)) : '';
+  const after = name ? U(vname(name)) : '';
   if (name && after !== before) play(after, V().currentTime);
   else if (mode === 'transition') playIdle();
-  else { const o = N(), u = idles.length ? url(vname(idles[nextIdleN()])) : ''; if (u && o.dataset.src !== u) { o.dataset.src = u; o.src = u; o.load(); } }
+  else { const o = N(), u = idles.length ? iurl(vname(idles[nextIdleN()])) : ''; if (u && o.dataset.src !== u) { o.dataset.src = u; o.src = u; o.load(); } }
 };
 function go(d){
   const vis = visibleIdx();
@@ -584,9 +589,9 @@ function parseEls(list){
   return {names, special};
 }
 function parseConfig(j){
+  // Trois catégories : cams (par défaut), live ("live": true) et roulette ("roulette": true, mêmes règles que live)
   const srcs = {};
-  if (j.cams) srcs.cams = j.cams;
-  if (j.live) srcs.live = j.live;
+  for (const k of ['cams', 'live', 'roulette']) if (j[k]) srcs[k] = j[k];
   // Compatibilité : ancien format "collections" (nommées cams / live) ou url à la racine
   const raw = [];
   for (const c of (Array.isArray(j.collections) ? j.collections : [])) {
@@ -602,7 +607,8 @@ function parseConfig(j){
     const o = x && typeof x === 'object' ? x : {id: x};
     const i = String(o.id ?? '').trim();
     if (!i || per.has(i)) continue;
-    const srcName = o.live ? 'live' : 'cams';
+    const srcName = o.roulette ? 'roulette' : o.live ? 'live' : 'cams';
+    const liveLike = srcName !== 'cams';   // live et roulette : séparateur _ et pastilles special seules par défaut
     const s = srcs[srcName];
     if (!s) throw new Error(`l'id ${i} demande la source « ${srcName} », absente de cams.js`);
     const u = fixUrl(String(s.url || '').trim());
@@ -623,15 +629,16 @@ function parseConfig(j){
     // Suffixe commun à tout le site ("special.suffix") ; séparateur propre à la source ("specialSeparator" : - ou _)
     const sp = j.special || {};
     const suffix = String(sp.suffix ?? j.specialSuffix ?? 'special');
-    const sep = String(o.specialSeparator ?? s.specialSeparator ?? (srcName === 'live' ? '_' : '-'));
+    const sep = String(o.specialSeparator ?? s.specialSeparator ?? (liveLike ? '_' : '-'));
     // Vidéos de transition jouées quand on active / désactive le mode special
     const tOn = String(o.specialOn ?? s.specialOn ?? '').trim(), tOff = String(o.specialOff ?? s.specialOff ?? '').trim();
     const variant = only.size && o.special !== false
       ? {label: String(sp.label ?? j.specialLabel ?? 'Spécial'), file: '{{element}}' + sep + suffix, only, on: tOn, off: tOff,
          // "specialOnly" : flamme éteinte → seules les vidéos special sont dans les pastilles ; allumée → toutes (live par défaut)
-         lock: (o.specialOnly ?? s.specialOnly ?? srcName === 'live') ? new Set(E.special) : null}
+         lock: (o.specialOnly ?? s.specialOnly ?? liveLike) ? new Set(E.special) : null}
       : null;
-    per.set(i, {tpl: u, elements: els, idles: idl, variant});
+    const iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
+    per.set(i, {tpl: u, idleTpl: iu, elements: els, idles: idl, variant});
   }
   if (!ids.length) throw new Error('liste "ids" vide ou manquante');
 }
