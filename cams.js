@@ -65,7 +65,8 @@ window.CAMS = {
   { "id": "472080", "label": "ddd", "roulette": true },
   { "id": "472082", "label": "eee", "roulette": true },
   { "id": "472081", "label": "fff", "roulette": true },
-  { "id": "472073", "label": "ggg", "roulette": true }
+  { "id": "472073", "label": "ggg", "roulette": true },
+  { "id": "472077", "label": "zzz", "roulette": true }
   ],
   "cams": {
     "url": "https://s3mdc.b-cdn.net/cams/{{id}}/{{element}}.mp4",
