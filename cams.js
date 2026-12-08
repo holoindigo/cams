@@ -59,6 +59,13 @@ window.CAMS = {
         "level_9_fuck"
       ]
     },
+  { "id": 472074, "label": "aaa" },
+  { "id": 472075, "label": "bbb" },
+  { "id": 472072, "label": "ccc" },
+  { "id": 472080, "label": "ddd" },
+  { "id": 472082, "label": "eee" },
+  { "id": 472081, "label": "fff" },
+  { "id": 472073, "label": "ggg" }
   ],
   "cams": {
     "url": "https://s3mdc.b-cdn.net/cams/{{id}}/{{element}}.mp4",
@@ -103,4 +110,16 @@ window.CAMS = {
     "specialOn": "undress",
     "specialOff": "redress",     
   },
+  "roulette": {
+    "url": "https://s3mdc.b-cdn.net/roulette/{{id}}/action/{{element}}.mp4",
+    "idleUrl": "https://s3mdc.b-cdn.net/roulette/{{id}}/{{element}}.mp4",
+    "idle": 3,
+    "idleName": "idle_{{n}}",
+    "specialSeparator": "_",
+    "specialOn": "",
+    "specialOff": "",
+    "elements": [
+      "dance"
+    ]
+}
 };
