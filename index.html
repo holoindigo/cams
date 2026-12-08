@@ -255,6 +255,7 @@ function applyIdLists(){
   const p = per.get(id);
   if (!p) return;
   tpl = p.tpl; idleTpl = p.idleTpl;
+  console.info('[cams] ' + id + ' : éléments → ' + fill(tpl, p.elements[0] || '…') + ' | attente → ' + (p.idles.length ? fill(idleTpl || tpl, p.idles[0]) : 'aucune'));
   variant = p.variant;
   $('varBtn').hidden = !variant;
   if (variant) { $('varBtn').title = variant.label; $('varBtn').setAttribute('aria-label', variant.label); }
@@ -620,6 +621,14 @@ function parseConfig(j){
     const els = E.names;
     if (!els.length) throw new Error(`pas de liste "elements" pour l'id ${i} (ni la sienne, ni celle de « ${srcName} »)`);
     const idl = idleList(o.idle ?? s.idle, String(o.idleName ?? s.idleName ?? 'idle/idle-{{n}}'));
+    // "idleUrl" accepte {{element}} (nom donné par "idleName") ou directement {{n}} (ex. …/{{id}}/idle_{{n}}.mp4)
+    let iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
+    if (iu && !/\{\{\s*element\s*\}\}/.test(iu) && /\{\{\s*n\s*\}\}/.test(iu)) {
+      const cut = iu.lastIndexOf('/');
+      const pat = iu.slice(cut + 1).replace(/\.mp4$/i, '');          // idle_{{n}}
+      iu = iu.slice(0, cut + 1) + '{{element}}.mp4';
+      if (!Array.isArray(o.idle ?? s.idle)) idl.splice(0, idl.length, ...idleList(o.idle ?? s.idle, pat));
+    }
     if (o.label) labels.set(i, String(o.label));
     ids.push(i);
     // Version « special » : bouton ✦ affiché si au moins une vidéo de la personne en a une.
@@ -637,7 +646,6 @@ function parseConfig(j){
          // "specialOnly" : flamme éteinte → seules les vidéos special sont dans les pastilles ; allumée → toutes (live par défaut)
          lock: (o.specialOnly ?? s.specialOnly ?? liveLike) ? new Set(E.special) : null}
       : null;
-    const iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
     per.set(i, {tpl: u, idleTpl: iu, elements: els, idles: idl, variant});
   }
   if (!ids.length) throw new Error('liste "ids" vide ou manquante');
