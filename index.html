@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cams</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;height:100dvh;background:#000;color:#fff;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+/* Colonne au format téléphone 9:16, centrée, la plus haute possible ; plein écran sur mobile */
+.app{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);height:100%;width:min(100vw,calc(100dvh * 9 / 16));overflow:hidden;background:#000}
+@media(max-aspect-ratio:9/16){.app{width:100vw}}
+video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.top,.bottom{position:absolute;left:0;right:0;display:flex;gap:10px;align-items:center;padding:12px;z-index:2}
+.top{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000)}
+.bottom{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000a)}
+select,button{font:600 15px system-ui,sans-serif;color:#fff;background:#1c1f26e6;border:1px solid #ffffff40;border-radius:8px;min-height:44px;padding:0 14px}
+select{flex:1 1 0;min-width:0;cursor:pointer;text-overflow:ellipsis}
+button{cursor:pointer}
+button:hover:not(:disabled),select:hover{background:#2c313be6}
+button:disabled{opacity:.35;cursor:default}
+select:focus-visible,button:focus-visible{outline:2px solid #4c8dff;outline-offset:2px}
+/* Menu des ids avec miniatures */
+.pick{flex:1 1 0;min-width:0}
+.pick>button{display:flex;align-items:center;gap:10px;min-width:0;padding:5px 12px 5px 6px;width:100%;min-height:56px;border-radius:999px}
+.pick>button::after{content:"▾";opacity:.7;margin-left:auto}
+/* Avatar rond avec contour rose « actif » */
+.th{--ring:#ff2d87;width:42px;height:42px;border-radius:50%;object-fit:cover;background:#2c313b;flex:none;display:grid;place-items:center;font:700 14px system-ui;color:#c9ced8;overflow:hidden;box-shadow:0 0 0 2px #111,0 0 0 4px var(--ring)}
+.th img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.who{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;text-align:left}
+.lab{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.live{display:inline-flex;white-space:nowrap;flex:none;align-items:center;gap:5px;background:#ff2d87;color:#fff;font:800 10px/1 system-ui;letter-spacing:.02em;padding:3px 7px;border-radius:999px}
+.live::before{content:"";width:6px;height:6px;border-radius:50%;background:#fff;animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.live::before{animation:none}}
+.menu{position:absolute;top:calc(100% - 4px);left:12px;right:12px;max-height:70%;max-height:calc(100dvh * .7);overflow:auto;background:#16181ef5;border:1px solid #ffffff30;border-radius:10px;padding:8px;display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;box-shadow:0 12px 40px #000a}
+.menu[hidden]{display:none}
+.menu button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;min-width:0;background:transparent;border-color:transparent;font-weight:500;font-size:13px}
+.menu button[aria-selected=true]{border-color:#4c8dff;background:#4c8dff26}
+.menu .th{width:64px;height:64px;font-size:20px;margin:4px 0 2px}
+.menu .who{align-items:center;text-align:center;max-width:100%}
+/* HUD masquable + icône de pause */
+.top,.bottom{transition:opacity .3s}
+.app.idle .top,.app.idle .bottom{opacity:0;pointer-events:none}
+.app.idle{cursor:none}
+video{cursor:pointer}
+.app.idle video{cursor:none}
+#pz{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px 0 0 -42px;border-radius:50%;background:#000a;display:grid;place-items:center;z-index:1;pointer-events:none}
+#pz[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.top,.bottom{transition:none}}
+/* Carte de message (erreur, chargement) : fond opaque pour rester lisible sur n'importe quelle vidéo */
+#msg{position:absolute;inset:0;pointer-events:none;display:grid;place-items:center;padding:20px;z-index:3}
+#msg[hidden]{display:none}
+.card{max-width:min(320px,100%);display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:start;padding:14px 16px;border-radius:16px;background:rgba(18,19,24,.92);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 40px rgba(0,0,0,.6);color:#fff;text-align:left}
+.card .ic{grid-row:span 2;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:rgba(255,77,77,.18);color:#ff6b6b;font:800 18px/1 system-ui}
+.card.info .ic{background:rgba(255,255,255,.1);color:#fff}
+.card b{font-size:15px;line-height:1.3}
+.card small{font:12px/1.4 ui-monospace,Menlo,monospace;color:#aab0bc;overflow-wrap:anywhere}
+/* Bas d'écran : pastilles défilantes + commandes (zone du pouce) */
+.bottom{flex-direction:column;align-items:stretch;gap:10px}
+.chips{position:relative;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:2px 2px 4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(90deg,transparent,#000 14px,#000 calc(100% - 14px),transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chips{touch-action:pan-x;-webkit-overflow-scrolling:touch;cursor:grab}
+.chips.drag{cursor:grabbing;scroll-snap-type:none}
+.chips.drag .chip{pointer-events:none}
+.chip{flex:none;scroll-snap-align:center;min-height:40px;padding:0 15px;border-radius:999px !important;white-space:nowrap;font-size:14px;font-weight:600}
+.chip:first-child{margin-left:10px}.chip:last-child{margin-right:10px}
+.chip[aria-selected=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important;box-shadow:0 0 16px rgba(255,45,135,.5)}
+.ctrl{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.ctrl button{min-width:0;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
+#tgIco{display:inline-flex}
+video{touch-action:none}
+/* ===== Glassmorphism : verre très transparent et flouté pour tout le HUD ===== */
+:root{--glass:rgba(255,255,255,.08);--glass-hi:rgba(255,255,255,.16);--edge:rgba(255,255,255,.28);--blur:blur(18px) saturate(170%)}
+.top,.bottom{background:none}
+select,button,.menu,#pz{background-color:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+select,button{border-radius:14px}
+button:hover:not(:disabled),select:hover{background-color:var(--glass-hi)}
+button:disabled{opacity:.4}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
+select option{background:#1c1f26;color:#fff}
+.pick>button{border-radius:999px}
+.menu{border-radius:20px;background-color:rgba(255,255,255,.07)}
+.menu button{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:14px}
+.menu button:hover{background-color:rgba(255,255,255,.1)}
+.menu button[aria-selected=true]{background-color:rgba(255,45,135,.16);border-color:rgba(255,45,135,.6)}
+.th{box-shadow:0 0 0 2px rgba(0,0,0,.35),0 0 0 4px var(--ring)}
+.th:not(:has(img)){background:rgba(255,255,255,.12)}
+.live{box-shadow:0 0 12px rgba(255,45,135,.55)}
+#pz{border-radius:50%;background-color:rgba(255,255,255,.1)}
+select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
+/* Deux lecteurs superposés : la vidéo suivante se précharge dans celui qui est caché (pas d'écran noir) */
+#stage{position:absolute;inset:0;touch-action:none;cursor:pointer}
+.app.idle #stage{cursor:none}
+#stage video{pointer-events:none;opacity:0}
+#stage video.on{opacity:1}
+/* Fond ambiant (ordinateur uniquement) : copie floue de la vidéo derrière la colonne */
+#amb{display:none;position:fixed;left:-10%;top:-10%;width:120%;height:120%;filter:blur(70px) saturate(1.5) brightness(.35);opacity:0;transition:opacity 1.2s;pointer-events:none}
+#amb.on{opacity:1}
+/* Ordinateur : la colonne flotte sur un fond gris foncé doux, avec marge, coins arrondis et élévation */
+@media (min-width:600px) and (min-aspect-ratio:9/16) and (hover:hover) and (pointer:fine){
+  html,body{background:radial-gradient(120% 90% at 50% 0%,#2a2d35 0%,#1d1f25 55%,#17181d 100%)}
+  #amb{display:block}
+  .app{top:24px;bottom:24px;height:auto;width:calc((100dvh - 48px) * 9 / 16);border-radius:26px;box-shadow:0 30px 80px rgba(0,0,0,.55),0 8px 24px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.06)}
+}
+/* Haut : sélecteur de personne seul */
+.pick{flex:0 1 auto;min-width:0}
+.pick>button{width:auto;max-width:100%;padding-right:14px}
+.pick>button::after{margin-left:6px}
+.rb{flex:none;width:46px;height:46px;min-height:0;padding:0;border-radius:50% !important;display:grid;place-items:center}
+.rail{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:10px}
+.menu{z-index:5;right:70px !important}
+.top{padding-right:70px}
+.rb[aria-pressed=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important;box-shadow:0 0 16px rgba(255,45,135,.5)}
+.rb[hidden]{display:none}
+/* Mode special : pastilles concernées en « feu », pastilles débloquées qui apparaissent, particules */
+.chip{position:relative}
+.chip[hidden]{display:none}
+.chip.sp{border-color:rgba(255,150,60,.95) !important;box-shadow:0 0 14px rgba(255,90,30,.55),inset 0 0 10px rgba(255,140,40,.25)}
+.chip.sp{background-color:rgba(60,22,10,.55) !important;-webkit-backdrop-filter:none !important;backdrop-filter:none !important;background-image:linear-gradient(110deg,transparent 35%,rgba(255,230,180,.45) 50%,transparent 65%),radial-gradient(circle at 50% 120%,rgba(255,120,30,.5),transparent 70%) !important;background-size:300% 100%,100% 100% !important;background-repeat:no-repeat !important;animation:shineBg 3.2s ease-in-out infinite}
+.chip.sp[aria-selected=true]{background-color:rgba(255,45,135,.9) !important;border-color:#ffd36b !important}
+.chip.sp.unlock{animation:pop .55s cubic-bezier(.2,1.6,.4,1),shineBg 3.2s ease-in-out infinite}
+@keyframes shineBg{0%{background-position:120% 0,0 0}60%,100%{background-position:-20% 0,0 0}}
+.pt.up{animation:rise var(--d,1.4s) ease-out forwards}
+@keyframes rise{0%{transform:translate(-50%,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(.3);opacity:0}}
+.chip.unlock{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes shine{60%,100%{transform:translateX(120%)}}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.pt{position:absolute;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c),0 0 12px var(--c);animation:burst var(--d,.8s) ease-out forwards}
+@keyframes burst{0%{transform:translate(-50%,-50%) scale(1);opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
+/* Bouton flamme actif : braises qui montent + reflet scintillant */
+#varBtn{position:relative;overflow:visible}
+#varBtn .emb{position:absolute;left:50%;bottom:30%;width:5px;height:5px;border-radius:50%;background:#ffb347;box-shadow:0 0 6px #ff7a1a,0 0 10px #ff4d00;opacity:0;pointer-events:none}
+#varBtn[aria-pressed=true] .emb{animation:ember 1.6s ease-out infinite}
+#varBtn .emb:nth-child(2){--x:-14px;animation-delay:.2s !important;background:#ffd36b}
+#varBtn .emb:nth-child(3){--x:12px;animation-delay:.5s !important}
+#varBtn .emb:nth-child(4){--x:-6px;animation-delay:.8s !important;background:#ff7a59}
+#varBtn .emb:nth-child(5){--x:16px;animation-delay:1.05s !important;background:#ffe08a}
+#varBtn .emb:nth-child(6){--x:-18px;animation-delay:1.3s !important}
+@keyframes ember{0%{transform:translate(-50%,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--x,4px)),-46px) scale(.3);opacity:0}}
+#varBtn[aria-pressed=true]{background-image:radial-gradient(circle at 50% 70%,rgba(255,170,60,.55),transparent 65%) !important;animation:flick 1.8s ease-in-out infinite}
+#varBtn[aria-pressed=true] svg{filter:drop-shadow(0 0 4px #ffd27a) drop-shadow(0 0 10px #ff6a00)}
+#varBtn::after{content:"";position:absolute;inset:-3px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 70%,rgba(255,235,190,.95) 80%,transparent 90%);-webkit-mask:radial-gradient(circle,transparent 60%,#000 62%);mask:radial-gradient(circle,transparent 60%,#000 62%);opacity:0;pointer-events:none}
+#varBtn[aria-pressed=true]::after{opacity:1;animation:spin 2.2s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes flick{50%{box-shadow:0 0 22px rgba(255,90,20,.8),0 0 40px rgba(255,45,135,.45)}}
+@media (prefers-reduced-motion:reduce){.chip.sp,#varBtn .emb,#varBtn::after,.pt{animation:none !important;display:none}}
+/* Barre de fidélité (session uniquement, par personne) */
+.loy{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;margin-top:4px;font:700 11px/1 system-ui;color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.loyIc{display:inline-flex;color:rgba(255,255,255,.55);transition:color .4s}
+.loy .bar{position:relative;flex:none;width:8px;height:120px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.loy i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:99px;background:linear-gradient(0deg,#ff2d87,#ff7a1a,#ffd36b);transition:height .7s cubic-bezier(.2,.9,.3,1)}
+.loyN{font-size:10px;text-align:center;font-variant-numeric:tabular-nums}
+.loy.full .loyIc{color:#ffb347;filter:drop-shadow(0 0 4px #ff7a1a)}
+.loy.full .bar{box-shadow:0 0 10px rgba(255,120,30,.7),0 0 20px rgba(255,45,135,.4);animation:flick 1.8s ease-in-out infinite}
+.loy.full i::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,transparent 30%,rgba(255,245,210,.85) 50%,transparent 70%);transform:translateY(120%);animation:shineV 2s ease-in-out infinite}
+@keyframes shineV{60%,100%{transform:translateY(-120%)}}
+@media (prefers-reduced-motion:reduce){.loy i::after,.loy .bar{animation:none !important}}
+</style>
+</head>
+<body>
+<canvas id="amb" width="64" height="36" aria-hidden="true"></canvas>
+<div class="app" id="app">
+<div id="stage">
+  <video id="vA" class="on" playsinline preload="auto"></video>
+  <video id="vB" playsinline preload="auto"></video>
+</div>
+<div id="pz" hidden><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><rect x="5" y="4" width="5" height="16" rx="1"/><rect x="14" y="4" width="5" height="16" rx="1"/></svg></div>
+<div id="fx" aria-hidden="true"></div>
+<div id="msg"><div class="card info"><span class="ic">…</span><b>Chargement…</b><small></small></div></div>
+
+<div class="top">
+  <div class="pick" id="pick">
+    <button id="idBtn" aria-haspopup="listbox" aria-expanded="false"><span class="th" id="idTh"></span><span class="who"><span class="lab" id="idLab"></span><span class="live">EN DIRECT</span></span></button>
+    <div class="menu" id="menu" role="listbox" hidden></div>
+  </div>
+  <div class="rail" aria-label="Options">
+    <button class="rb" id="muteBtn" aria-label="Couper le son"></button>
+    <button class="rb" id="loopBtn" aria-pressed="false" aria-label="Rejouer en boucle" title="Rejouer en boucle"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
+    <button class="rb" id="varBtn" aria-pressed="false" hidden><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 1.5c1.2 3.8-1.3 6-2.9 8C8 11.4 6 13.3 6 16a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.5-5.8.1 1.7-.6 3.1-1.9 3.7.7-4.3-.6-8.3-1.1-12.4z"/></svg></button>
+    <div class="loy" id="loy" title="Fidélité"><span class="loyIc" id="loyIc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 1.5c1.2 3.8-1.3 6-2.9 8C8 11.4 6 13.3 6 16a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.5-5.8.1 1.7-.6 3.1-1.9 3.7.7-4.3-.6-8.3-1.1-12.4z"/></svg></span><div class="bar"><i id="loyFill"></i></div><span class="loyN" id="loyN">0/10</span></div>
+  </div>
+</div>
+<div class="bottom">
+  <div class="chips" id="chips" role="listbox" aria-label="Éléments"></div>
+  <div class="ctrl">
+    <button id="toggle"><span id="tgIco"></span><span id="tgLab">Stop</span></button>
+    <button id="prev" aria-label="Précédent"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button id="next" aria-label="Suivant"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</div>
+</div>
+
+<!-- Config : cams.js, dans le même dossier (marche en double-clic comme sur un serveur) -->
+<script src="cams.js"></script>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+let ids = [], elements = [], idles = [], tpl = '', thumb = '', id = '';
+// Fidélité : vidéos (éléments) regardées jusqu'au bout, par personne, pour cette session seulement
+const loyalty = new Map();
+let LOY_GOAL = 10;
+function showLoyalty(anim){
+  const n = Math.min(loyalty.get(id) || 0, LOY_GOAL), full = n >= LOY_GOAL;
+  $('loyFill').style.height = (n / LOY_GOAL * 100) + '%';
+  $('loyN').textContent = full ? 'Fidèle' : `${n}/${LOY_GOAL}`;
+  const was = $('loy').classList.contains('full');
+  $('loy').classList.toggle('full', full);
+  if (anim && full && !was) setTimeout(() => { burst($('loy'), 34); burst($('loyIc') || $('loy'), 14); }, 500);
+}
+function addLoyalty(){ loyalty.set(id, (loyalty.get(id) || 0) + 1); showLoyalty(true); }
+let loopOn = false;                       // bouton boucle : la vidéo en cours se rejoue au lieu d'enchaîner
+let variantOn = false, variant = null;   // vidéos alternatives (voir "variant" dans cams.js)
+let mode = 'idle';   // 'idle' : vidéos d'attente enchaînées | 'element' : un élément joué une fois
+let idx = -1;        // élément en cours (-1 en attente)
+let idleN = 0;       // idle en cours
+
+const clean = a => (Array.isArray(a) ? a : []).map(s => String(s).trim()).filter(Boolean);
+const seg = s => s.split('/').map(encodeURIComponent).join('/');
+const url = el => tpl.replace(/\{\{\s*(id|element)\s*\}\}/g, (_, k) => seg(k === 'id' ? id : el));
+const nextIdleN = () => (idleN + 1) % idles.length;
+
+// ---------- Libellés et miniatures des ids ----------
+const labels = new Map();
+const lbl = i => labels.get(i) || i;
+const initials = s => s.split(/[\s_-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase() || s.slice(-2);
+function th(box, i){
+  box.textContent = initials(lbl(i));
+  if (!thumb) return;
+  const img = new Image(); img.alt = '';
+  img.onload = () => { box.textContent = ''; box.append(img); };
+  img.src = thumb.replace(/\{\{\s*id\s*\}\}/g, encodeURIComponent(i));
+}
+function openMenu(o){ $('menu').hidden = !o; $('idBtn').setAttribute('aria-expanded', o); if (o) $('menu').querySelector('[aria-selected=true]')?.focus(); }
+function setId(i){
+  id = i;
+  $('idLab').textContent = lbl(i);
+  $('idBtn').title = i;
+  th($('idTh'), i);
+  for (const b of $('menu').children) b.setAttribute('aria-selected', b.dataset.id === i);
+  // Changement de personne : le mode special repart toujours à zéro (flamme éteinte)
+  variantOn = false;
+  $('varBtn').setAttribute('aria-pressed', 'false');
+  applyIdLists();
+}
+// Chaque id porte sa source (cams ou live) : URL, éléments et idle viennent de là
+function applyIdLists(){
+  const p = per.get(id);
+  if (!p) return;
+  tpl = p.tpl;
+  variant = p.variant;
+  $('varBtn').hidden = !variant;
+  if (variant) { $('varBtn').title = variant.label; $('varBtn').setAttribute('aria-label', variant.label); }
+  if (p.elements !== elements) { elements = p.elements; $('chips').textContent = ''; buildChips(); }
+  if (p.idles !== idles) { idles = p.idles; idleN = 0; }
+  refreshChips(false);
+  showLoyalty(false);
+  if (idleN >= idles.length) idleN = 0;
+}
+
+// ---------- Noms affichés des éléments ----------
+// « 1-air-kiss » → « Air kiss » ; « special/1-air-kiss » → « 😈 Air kiss »
+const SPECIAL = '😈';
+const pretty = s => {
+  const cut = s.lastIndexOf('/');
+  const special = cut >= 0 && cut < s.length - 1;
+  if (special) s = s.slice(cut + 1);
+  // préfixe « level_5_ » (level + numéro) retiré de l'affichage, puis numéro de tête
+  let t = s.replace(/^\s*level[\s_-]*\d+[\s_-]*/i, '').replace(/^\s*\d+\s*[-_.\s]+/, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim() || s;
+  t = t[0].toUpperCase() + t.slice(1);
+  return special ? SPECIAL + ' ' + t : t;
+};
+function buildChips(){
+  elements.forEach((el, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip'; b.setAttribute('role', 'option'); b.title = el;
+    b.textContent = pretty(el);
+    b.onclick = () => playElement(i);
+    $('chips').append(b);
+  });
+  refreshChips(false);
+}
+// Flamme éteinte : seules les vidéos special sont visibles ; flamme allumée : toutes (live par défaut, "specialOnly")
+const isLocked = i => !!(variant && variant.lock && !variantOn && !variant.lock.has(elements[i]));
+const visibleIdx = () => elements.map((_, i) => i).filter(i => !isLocked(i));
+// Met à jour les pastilles : cachées / débloquées / en « feu » ; anim = effets de particules
+function refreshChips(anim){
+  [...$('chips').children].forEach((b, i) => {
+    const wasHidden = b.hidden;
+    b.hidden = isLocked(i);
+    // Effet feu : vidéos qui viennent d'apparaître (mode « specialOnly ») ou, sinon, vidéos qui ont une version special
+    const sp = !!(variantOn && variant && (variant.lock ? !variant.lock.has(elements[i]) : variant.only.has(elements[i])));
+    b.classList.toggle('sp', sp);
+    if (anim && wasHidden && !b.hidden) { b.classList.remove('unlock'); void b.offsetWidth; b.classList.add('unlock'); }
+    if (anim && sp) requestAnimationFrame(() => burst(b, 18));
+  });
+}
+// Braises qui montent en continu des pastilles en feu (même effet que le bouton flamme)
+function ember(el){
+  const a = $('app').getBoundingClientRect(), r = el.getBoundingClientRect(), c = $('chips').getBoundingClientRect();
+  if (!r.width || r.right < c.left || r.left > c.right) return;     // pastille hors de la rangée visible
+  const p = document.createElement('span'); p.className = 'pt up';
+  p.style.left = (r.left - a.left + r.width * (.15 + Math.random() * .7)) + 'px';
+  p.style.top = (r.top - a.top + r.height * .55) + 'px';
+  p.style.setProperty('--dx', (Math.random() - .5) * 22 + 'px');
+  p.style.setProperty('--dy', -(30 + Math.random() * 26) + 'px');
+  p.style.setProperty('--c', FIRE[Math.floor(Math.random() * 4)]);
+  p.style.setProperty('--s', 3 + Math.random() * 3 + 'px');
+  p.style.setProperty('--d', 1.1 + Math.random() * .7 + 's');
+  $('fx').append(p);
+  setTimeout(() => p.remove(), 2000);
+}
+setInterval(() => {
+  if (!variantOn || $('app').classList.contains('idle') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  for (const b of $('chips').querySelectorAll('.chip.sp:not([hidden])')) if (Math.random() < .7) ember(b);
+}, 260);
+// Particules autour d'un élément (pastille, bouton)
+const FIRE = ['#ffd36b', '#ffb347', '#ff7a1a', '#ff4d6d', '#ff2d87', '#fff1c1'];
+function burst(el, n = 14){
+  const a = $('app').getBoundingClientRect(), r = el.getBoundingClientRect();
+  if (!r.width) return;
+  for (let k = 0; k < n; k++) {
+    const p = document.createElement('span'); p.className = 'pt';
+    const ang = Math.random() * Math.PI * 2, dist = 24 + Math.random() * 46;
+    p.style.left = (r.left - a.left + r.width / 2 + (Math.random() - .5) * r.width * .7) + 'px';
+    p.style.top = (r.top - a.top + r.height / 2) + 'px';
+    p.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+    p.style.setProperty('--dy', Math.sin(ang) * dist - 18 + 'px');
+    p.style.setProperty('--c', FIRE[k % FIRE.length]);
+    p.style.setProperty('--s', 3 + Math.random() * 5 + 'px');
+    p.style.setProperty('--d', .6 + Math.random() * .6 + 's');
+    $('fx').append(p);
+    setTimeout(() => p.remove(), 1300);
+  }
+}
+function centerChip(smooth){
+  const c = $('chips');
+  [...c.children].forEach((x, i) => x.setAttribute('aria-selected', i === idx));
+  const b = c.children[idx];
+  if (b) c.scrollTo({left: b.offsetLeft - (c.clientWidth - b.offsetWidth) / 2, behavior: smooth ? 'smooth' : 'auto'});
+}
+
+// ---------- Lecteur à double tampon ----------
+const vids = [$('vA'), $('vB')];
+let cur = 0, pending = '';
+const V = () => vids[cur], N = () => vids[1 - cur];
+
+function play(src, at = 0){
+  msg();
+  pending = src;
+  const n = N();
+  if (n.dataset.src !== src || n.error) { n.dataset.src = src; n.src = src; }
+  // Départ à la même position (bascule de variante) ou au début
+  const seek = () => { try { n.currentTime = at ? Math.min(at, (n.duration || at) - 0.05) : 0; } catch (e) {} };
+  if (n.readyState >= 1) seek(); else if (at) n.addEventListener('loadedmetadata', seek, {once: true});
+  n.muted = userMuted;
+  const onPlaying = () => { n.removeEventListener('playing', onPlaying); if (pending === src && n.dataset.src === src) swapTo(n); };
+  n.addEventListener('playing', onPlaying);
+  n.play().catch(() => { n.muted = true; syncMute(); n.play().catch(() => {}); });
+}
+function swapTo(n){
+  const old = V();
+  cur = vids.indexOf(n);
+  n.classList.add('on'); old.classList.remove('on');
+  old.pause();
+  syncToggle(); $('pz').hidden = true;
+  // Précharge le prochain idle : c'est toujours la vidéo qui suit (fin d'un idle comme fin d'un élément)
+  const u = idles.length ? url(vname(idles[nextIdleN()])) : '';
+  if (u && old.dataset.src !== u) { old.dataset.src = u; old.src = u; old.load(); }
+}
+for (const x of vids) {
+  x.addEventListener('ended', e => {
+    if (e.target !== V()) return;
+    if (mode === 'transition') { idles.length ? nextIdle() : playIdle(); return; }   // fin de transition → attente
+    if (mode === 'element') addLoyalty();          // élément regardé jusqu'au bout → +1 fidélité
+    if (loopOn) { e.target.currentTime = 0; e.target.play().catch(() => {}); return; }  // bouton boucle : rejoue la même vidéo
+    if (!idles.length) { e.target.currentTime = 0; e.target.play().catch(() => {}); }
+    else nextIdle();
+  });
+  x.addEventListener('pause', e => { if (e.target === V() && !e.target.ended) { $('pz').hidden = false; syncToggle(); } });
+  x.addEventListener('play', e => { if (e.target === V()) { $('pz').hidden = true; syncToggle(); } });
+  x.addEventListener('error', e => {
+    const t = e.target;
+    const why = {1: 'chargement annulé', 2: 'erreur réseau', 3: 'décodage impossible', 4: 'introuvable ou format non pris en charge'}[t.error?.code] || 'erreur inconnue';
+    if (t.dataset.src !== pending) {            // préchargement de la prochaine vidéo d'attente
+      console.warn('[cams] Préchargement impossible (' + why + ') :', t.dataset.src);
+      return;
+    }
+    console.error('[cams] Vidéo impossible à charger (' + why + ') :', pending);
+    msg('Vidéo impossible à charger', pending);
+    if (mode !== 'idle') { const p = pending; setTimeout(() => { if (pending === p) (idles.length ? nextIdle() : playIdle()); }, 2000); }
+  });
+}
+// Son : tenté d'abord ; si refusé, lecture muette et le son revient au premier geste
+// Bouton son : si l'utilisateur coupe le son lui-même, il n'est plus réactivé automatiquement
+let userMuted = false;
+const ICON_SND = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>';
+const ICON_MUTE = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="m16 9 6 6M22 9l-6 6"/></svg>';
+function syncMute(){
+  const m = V().muted;
+  $('muteBtn').innerHTML = m ? ICON_MUTE : ICON_SND;
+  $('muteBtn').setAttribute('aria-label', m ? 'Activer le son' : 'Couper le son');
+  $('muteBtn').title = m ? 'Activer le son' : 'Couper le son';
+}
+function setSound(on){
+  for (const x of vids) x.muted = !on;
+  if (on) V().play().catch(() => { V().muted = true; syncMute(); });
+  syncMute();
+}
+$('loopBtn').onclick = () => { loopOn = !loopOn; $('loopBtn').setAttribute('aria-pressed', loopOn); };
+$('muteBtn').onclick = () => { userMuted = !V().muted; setSound(!userMuted); };
+for (const x of vids) x.addEventListener('volumechange', () => { if (x === V()) syncMute(); });
+const unmute = e => {
+  if (userMuted || e.target.closest?.('#muteBtn') || !V().muted) return;
+  setSound(true);
+};
+document.addEventListener('pointerdown', unmute);
+document.addEventListener('keydown', unmute);
+
+// ---------- Modes ----------
+// Nom réel d'une vidéo : la variante si elle est activée et que cette vidéo en a une
+const vname = name => (variantOn && variant && (!variant.only || variant.only.has(name)))
+  ? variant.file.replace(/\{\{\s*element\s*\}\}/g, name) : name;
+function playIdle(){
+  if (!idles.length) { playElement(Math.max(idx, 0)); return; }   // "idle": 0 → pas d'attente, l'élément tourne en boucle
+  mode = 'idle'; idx = -1; play(url(vname(idles[idleN]))); ui();
+}
+function nextIdle(){ idleN = nextIdleN(); playIdle(); }
+function playElement(i){ mode = 'element'; idx = i; play(url(vname(elements[i]))); ui(); }
+// Bouton variante : bascule et relance la vidéo en cours à la même position si elle est concernée
+// Bouton special : bascule le mode.
+// - Si une vidéo de transition est configurée ("specialOn" / "specialOff"), elle est jouée, puis retour à l'attente.
+// - Sinon, la vidéo en cours passe à sa version special (ou normale) à la même position, si elle en a une.
+$('varBtn').onclick = () => {
+  const name = mode === 'element' ? elements[idx] : mode === 'idle' ? idles[idleN] : null;
+  const before = name ? url(vname(name)) : '';
+  variantOn = !variantOn;
+  $('varBtn').setAttribute('aria-pressed', variantOn);
+  refreshChips(true);
+  if (variantOn) burst($('varBtn'), 18);
+  const trans = variant && (variantOn ? variant.on : variant.off);
+  if (!trans && mode === 'element' && isLocked(idx)) { playIdle(); return; }   // vidéo en cours masquée → attente
+  if (trans) { mode = 'transition'; idx = -1; play(url(trans)); ui(); return; }
+  const after = name ? url(vname(name)) : '';
+  if (name && after !== before) play(after, V().currentTime);
+  else if (mode === 'transition') playIdle();
+  else { const o = N(), u = idles.length ? url(vname(idles[nextIdleN()])) : ''; if (u && o.dataset.src !== u) { o.dataset.src = u; o.src = u; o.load(); } }
+};
+function go(d){
+  const vis = visibleIdx();
+  if (!vis.length) return;
+  if (mode !== 'element') { if (d > 0) playElement(vis[0]); return; }   // attente ou transition
+  const n = vis.indexOf(idx) + d;
+  if (n < 0) playIdle();                       // avant la première pastille : retour à l'attente
+  else if (n < vis.length) playElement(vis[n]);
+}
+function ui(){
+  centerChip(true);
+  const vis = visibleIdx();
+  $('prev').disabled = mode !== 'element' || (!idles.length && vis.indexOf(idx) <= 0);
+  $('next').disabled = !vis.length || (mode === 'element' && vis.indexOf(idx) >= vis.length - 1);
+  history.replaceState(null, '', '#' + encodeURIComponent(id));
+}
+// Carte de message : titre + détail (URL…). msg() sans argument la cache.
+function msg(title, detail = '', info = false){
+  const m = $('msg');
+  m.hidden = !title;
+  m.textContent = '';
+  if (!title) return;
+  const c = document.createElement('div'); c.className = 'card' + (info ? ' info' : '');
+  const ic = document.createElement('span'); ic.className = 'ic'; ic.textContent = info ? '…' : '!';
+  const b = document.createElement('b'); b.textContent = title;
+  const s = document.createElement('small'); s.textContent = detail;
+  c.append(ic, b, s); m.append(c);
+}
+
+// ---------- Stop / lecture ----------
+const ICON_STOP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+const ICON_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.86l12.5-7.5a1 1 0 0 0 0-1.72L8.5 3.64A1 1 0 0 0 7 4.5z"/></svg>';
+function syncToggle(){ const p = V().paused && !V().ended; $('tgIco').innerHTML = p ? ICON_PLAY : ICON_STOP; $('tgLab').textContent = p ? 'Lecture' : 'Stop'; }
+const toggle = () => { const v = V(); if (v.paused) v.play().catch(() => {}); else v.pause(); };
+$('toggle').onclick = toggle;
+syncToggle();
+
+// ---------- Gestes sur la vidéo : tap = pause, balayage = élément suivant / précédent ----------
+const stage = $('stage');
+let sx = 0, sy = 0;
+stage.addEventListener('pointerdown', e => {
+  sx = e.clientX; sy = e.clientY;
+  if (e.pointerType !== 'mouse' && $('app').classList.contains('idle')) stage.dataset.skip = '1';   // 1er tap : réaffiche le HUD
+});
+stage.addEventListener('pointerup', e => {
+  const dx = e.clientX - sx, dy = e.clientY - sy;
+  if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { stage.dataset.skip = '1'; go(dx < 0 ? 1 : -1); }
+});
+stage.addEventListener('click', () => {
+  if (stage.dataset.skip) { delete stage.dataset.skip; return; }
+  toggle();
+});
+
+// ---------- HUD : disparaît après 1,5 s sans activité ----------
+const HUD_DELAY = 1500;
+let hudT;
+const hudBusy = () => !$('menu').hidden || document.querySelector('.top:hover, .bottom:hover');
+function wake(){
+  $('app').classList.remove('idle');
+  clearTimeout(hudT);
+  hudT = setTimeout(function sleep(){ if (hudBusy()) hudT = setTimeout(sleep, 500); else $('app').classList.add('idle'); }, HUD_DELAY);
+}
+for (const ev of ['pointermove', 'pointerdown', 'keydown', 'wheel']) document.addEventListener(ev, wake, {passive: true});
+$('chips').addEventListener('scroll', wake, {passive: true});
+// Rangée de pastilles : glisser à la souris (ordinateur) et molette verticale → défilement horizontal
+{
+  const c = $('chips');
+  let down = false, sx0 = 0, sl0 = 0, moved = false;
+  c.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.button !== 0) return; down = true; moved = false; sx0 = e.clientX; sl0 = c.scrollLeft; });
+  window.addEventListener('pointermove', e => {
+    if (!down) return;
+    const dx = e.clientX - sx0;
+    if (!moved && Math.abs(dx) > 5) { moved = true; c.classList.add('drag'); }
+    if (moved) c.scrollLeft = sl0 - dx;
+  });
+  window.addEventListener('pointerup', () => { if (!down) return; down = false; setTimeout(() => c.classList.remove('drag'), 0); });
+  c.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
+  c.addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { c.scrollLeft += e.deltaY; e.preventDefault(); } }, {passive: false});
+}
+wake();
+
+// ---------- Commandes ----------
+$('prev').onclick = () => go(-1);
+$('next').onclick = () => go(1);
+$('idBtn').onclick = e => { e.stopPropagation(); openMenu($('menu').hidden); };
+document.addEventListener('click', e => { if (!$('pick').contains(e.target)) openMenu(false); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { openMenu(false); $('idBtn').focus(); return; }
+  if (!$('menu').hidden) return;
+  if (e.key === 'ArrowRight') go(1);
+  if (e.key === 'ArrowLeft') go(-1);
+  if (e.key === ' ') { e.preventDefault(); toggle(); }
+});
+
+// ---------- Fond ambiant flou (ordinateur uniquement, même condition que le cadre) ----------
+{
+  const desk = matchMedia('(min-width:600px) and (min-aspect-ratio:9/16) and (hover:hover) and (pointer:fine)');
+  const cv = $('amb'), ctx = cv.getContext('2d');
+  let raf = 0, last = 0;
+  function frame(t){
+    raf = requestAnimationFrame(frame);
+    if (t - last < 66) return;            // ~15 images/s suffisent pour un fond flou
+    last = t;
+    const v = V();
+    if (v.readyState < 2) return;
+    ctx.globalAlpha = .25;                // fondu progressif : transitions douces entre vidéos
+    ctx.drawImage(v, 0, 0, cv.width, cv.height);
+    cv.classList.add('on');
+  }
+  const sync = () => { cancelAnimationFrame(raf); if (desk.matches && !document.hidden) raf = requestAnimationFrame(frame); };
+  desk.addEventListener('change', sync);
+  document.addEventListener('visibilitychange', sync);
+  sync();
+}
+
+// ---------- Config ----------
+// Deux sources de vidéos, "cams" et "live" (url, idle, elements). Une seule liste d'ids :
+// un id avec "live": true lit ses vidéos dans la source live, sinon dans cams.
+// Un id peut avoir ses propres "elements" et "idle", qui remplacent ceux de sa source.
+const per = new Map();   // id -> { tpl, elements, idles }
+// Nom des vidéos d'attente : "idleName" avec {{n}} (par défaut idle/idle-{{n}}), ou liste explicite dans "idle"
+const idleList = (v, pat = 'idle/idle-{{n}}') => Array.isArray(v) ? clean(v) : Array.from({length: v == null ? 4 : Number(v) || 0}, (_, i) => pat.replace(/\{\{\s*n\s*\}\}/g, i + 1));
+const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
+
+function parseEls(list){
+  const names = [], special = [];
+  for (const x of (Array.isArray(list) ? list : [])) {
+    const o = x && typeof x === 'object' ? x : {name: x};
+    const n = String(o.name ?? o.element ?? '').trim();
+    if (!n) continue;
+    names.push(n);
+    if (o.special) special.push(n);
+  }
+  return {names, special};
+}
+function parseConfig(j){
+  const srcs = {};
+  if (j.cams) srcs.cams = j.cams;
+  if (j.live) srcs.live = j.live;
+  // Compatibilité : ancien format "collections" (nommées cams / live) ou url à la racine
+  const raw = [];
+  for (const c of (Array.isArray(j.collections) ? j.collections : [])) {
+    const k = String(c.name || '').trim().toLowerCase();
+    if (k && !srcs[k]) srcs[k] = c;
+    for (const x of (Array.isArray(c.ids) ? c.ids : [])) raw.push(typeof x === 'object' ? {...x, live: x.live ?? k === 'live'} : {id: x, live: k === 'live'});
+  }
+  if (!srcs.cams && j.url) srcs.cams = {url: j.url, idle: j.idle, elements: j.elements};
+  raw.unshift(...(Array.isArray(j.ids) ? j.ids : []));
+
+  for (const [k, v] of Object.entries(j.labels || {})) labels.set(k, String(v));
+  for (const x of raw) {
+    const o = x && typeof x === 'object' ? x : {id: x};
+    const i = String(o.id ?? '').trim();
+    if (!i || per.has(i)) continue;
+    const srcName = o.live ? 'live' : 'cams';
+    const s = srcs[srcName];
+    if (!s) throw new Error(`l'id ${i} demande la source « ${srcName} », absente de cams.js`);
+    const u = fixUrl(String(s.url || '').trim());
+    if (!u) throw new Error(`source « ${srcName} » : clé "url" manquante`);
+    if (!/\{\{\s*element\s*\}\}/.test(u)) throw new Error(`source « ${srcName} » : "url" doit contenir {{element}}`);
+    // Éléments : "nom" ou { "name": "nom", "special": true } (= existe aussi en version nom-special)
+    const own = parseEls(o.elements), fromSrc = parseEls(s.elements);
+    const E = own.names.length ? own : fromSrc;
+    const els = E.names;
+    if (!els.length) throw new Error(`pas de liste "elements" pour l'id ${i} (ni la sienne, ni celle de « ${srcName} »)`);
+    const idl = idleList(o.idle ?? s.idle, String(o.idleName ?? s.idleName ?? 'idle/idle-{{n}}'));
+    if (o.label) labels.set(i, String(o.label));
+    ids.push(i);
+    // Version « special » : bouton ✦ affiché si au moins une vidéo de la personne en a une.
+        // Les vidéos d'attente ont aussi leur version special (désactivable avec "idleSpecial": false)
+    const only = new Set(E.special);
+    if (only.size && (o.idleSpecial ?? s.idleSpecial ?? true)) for (const n of idl) only.add(n);
+    // Suffixe commun à tout le site ("special.suffix") ; séparateur propre à la source ("specialSeparator" : - ou _)
+    const sp = j.special || {};
+    const suffix = String(sp.suffix ?? j.specialSuffix ?? 'special');
+    const sep = String(o.specialSeparator ?? s.specialSeparator ?? (srcName === 'live' ? '_' : '-'));
+    // Vidéos de transition jouées quand on active / désactive le mode special
+    const tOn = String(o.specialOn ?? s.specialOn ?? '').trim(), tOff = String(o.specialOff ?? s.specialOff ?? '').trim();
+    const variant = only.size && o.special !== false
+      ? {label: String(sp.label ?? j.specialLabel ?? 'Spécial'), file: '{{element}}' + sep + suffix, only, on: tOn, off: tOff,
+         // "specialOnly" : flamme éteinte → seules les vidéos special sont dans les pastilles ; allumée → toutes (live par défaut)
+         lock: (o.specialOnly ?? s.specialOnly ?? srcName === 'live') ? new Set(E.special) : null}
+      : null;
+    per.set(i, {tpl: u, elements: els, idles: idl, variant});
+  }
+  if (!ids.length) throw new Error('liste "ids" vide ou manquante');
+}
+function buildMenu(){
+  $('menu').textContent = '';
+  for (const i of ids) {
+    const b = document.createElement('button');
+    b.dataset.id = i; b.setAttribute('role', 'option');
+    const box = document.createElement('span'); box.className = 'th'; th(box, i);
+    const who = document.createElement('span'); who.className = 'who';
+    const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = lbl(i);
+    const live = document.createElement('span'); live.className = 'live'; live.textContent = 'EN DIRECT';
+    who.append(lab, live);
+    b.title = i;
+    b.append(box, who);
+    b.onclick = () => {
+      openMenu(false);
+      const el = mode === 'element' ? elements[idx] : null;
+      setId(i);
+      const k = el ? elements.indexOf(el) : -1;
+      k >= 0 && !isLocked(k) ? playElement(k) : playIdle();     // même élément si la personne l'a (et qu'il est visible), sinon attente
+    };
+    $('menu').append(b);
+  }
+}
+
+// ---------- Démarrage ----------
+try {
+  const j = window.CAMS;
+  if (!j) throw new Error('cams.js introuvable ou invalide (il doit commencer par « window.CAMS = » et être dans le même dossier)');
+  thumb = String(j.thumb || '').trim();
+  LOY_GOAL = Math.max(1, Number(j.loyaltyGoal) || 10);   // nombre de vidéos pour remplir la barre
+  parseConfig(j);
+  buildMenu();
+  // Départ : id de l'adresse (#id) si présent, sinon le premier ; toujours en attente (idle)
+  const hId = decodeURIComponent(location.hash.slice(1)).split('/').pop();
+  setId(ids.includes(hId) ? hId : ids[0]);
+  playIdle();
+  syncMute();
+} catch (e) {
+  console.error('[cams] Config :', e.message);
+  msg('Impossible de charger la config', e.message);
+  $('prev').disabled = $('next').disabled = $('toggle').disabled = true;
+}
+}
+</script>
+</body>
+</html>
