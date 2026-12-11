@@ -66,6 +66,8 @@ video{cursor:pointer}
 .chip:first-child{margin-left:10px}.chip:last-child{margin-right:10px}
 .chip[aria-selected=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important;box-shadow:0 0 16px rgba(255,45,135,.5)}
 .ctrl{display:grid;grid-template-columns:2fr 1fr 1fr;gap:10px}
+.ctrl button[aria-pressed=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important;box-shadow:0 0 16px rgba(255,45,135,.5)}
+#speed{font-weight:800;font-variant-numeric:tabular-nums}
 .ctrl button{min-width:0;min-height:54px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
 #tgIco{display:inline-flex}
 video{touch-action:none}
@@ -191,15 +193,31 @@ button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
 @keyframes sway{from{transform:translateX(calc(var(--a,8px) * -1)) rotate(-6deg)}to{transform:translateX(var(--a,8px)) rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){.emo,.loy .bar::before,.fl,.tw{display:none}}
 #testLoy{font:800 11px system-ui;border-style:dashed !important;color:#ffd36b}
-/* Filtres couleur en tête de la grille des personnes */
-.filt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:2px}
-.menu .fc{flex-direction:row;gap:6px;min-height:32px;padding:0 12px;border-radius:999px !important;border:1px solid rgba(255,255,255,.25) !important;font-size:12px;font-weight:600}
-.menu .fc[aria-pressed=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important}
-.fc i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
-.menu button[hidden]{display:none}
+/* Bulle envoyée au tap sur une pastille : rose, un peu plus grande que les commentaires, monte en fumée depuis la vidéo */
+.emo.me{z-index:1;animation-duration:var(--d,3.2s)}
+.emo>span.say.me{font-size:14px;color:#fff;background:linear-gradient(135deg,#ff2d87,#ff7a59);padding:7px 13px;border-radius:14px}
+/* Fausse page 404 : blanche, sobre, sans logo ; zones des coins invisibles */
+#lock{position:fixed;inset:0;z-index:100;background:#fff;color:#202124;display:flex;align-items:center;justify-content:center;padding:32px;font:15px/1.6 arial,helvetica,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;cursor:default;transition:opacity .5s,transform .5s}
+#lock[hidden]{display:none}
+#lock.out{opacity:0;transform:scale(1.03);pointer-events:none}
+#lock .lk{max-width:460px;width:100%}
+#lock .code{font-size:clamp(64px,18vw,96px);font-weight:300;line-height:1;color:#5f6368;letter-spacing:-.02em;margin-bottom:14px}
+#lock h1{font-size:22px;font-weight:400;margin:0 0 10px}
+#lock p{margin:0 0 6px;color:#3c4043}
+#lock .hint{color:#80868b}
+@media (prefers-reduced-motion:reduce){#lock{transition:none}}
 </style>
 </head>
 <body>
+<!-- Fausse page d'erreur : se déverrouille en touchant les coins dans l'ordre de "unlock" (cams.js) -->
+<div id="lock" aria-live="polite">
+  <div class="lk">
+    <div class="code">404</div>
+    <h1>Page not found</h1>
+    <p>The requested URL was not found on this server.</p>
+    <p class="hint">Please check the address and try again.</p>
+  </div>
+</div>
 <canvas id="amb" width="64" height="36" aria-hidden="true"></canvas>
 <div class="app" id="app">
 <div id="peek" hidden aria-hidden="true"><span class="th" id="pkTh"></span><b id="pkLab"></b></div>
@@ -232,8 +250,8 @@ button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
   <div class="chips" id="chips" role="listbox" aria-label="Videos"></div>
   <div class="ctrl">
     <button id="toggle"><span id="tgIco"></span><span id="tgLab">Stop</span></button>
-    <button id="prev" aria-label="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <button id="next" aria-label="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button id="speed" aria-label="Playback speed" title="Playback speed">x1</button>
+    <button id="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle: a random video at the end of each video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>
   </div>
 </div>
 </div>
@@ -249,7 +267,7 @@ let ids = [], elements = [], idles = [], tpl = '', thumb = '', id = '';
 // Points de fidélité : chaque vidéo (pastille) regardée jusqu'au bout rapporte sa durée × "loyaltyPerSecond",
 // jusqu'à "loyaltyGoal" points. Par personne, pour la session seulement.
 const loyalty = new Map();
-let LOY_GOAL = 100, LOY_RATE = 2, EMOJIS = ['🧑‍🍳', '👩‍🍳', '👨‍🍳', '🍞', '🥐', '🥖', '🥨', '🧁', '🍪', '🍄', '⭐', '✨'];
+let LOY_GOAL = 100, LOY_RATE = 2, LOY_IDLE = .25, EMOJIS = ['🧑‍🍳', '👩‍🍳', '👨‍🍳', '🍞', '🥐', '🥖', '🥨', '🧁', '🍪', '🍄', '⭐', '✨'];
 const heat = () => Math.min((loyalty.get(id) || 0) / LOY_GOAL, 1);     // 0 → 1 : intensité de tous les effets de feu
 function showLoyalty(anim){
   const r = heat(), full = r >= 1;
@@ -264,7 +282,8 @@ function showLoyalty(anim){
 }
 // TEST : bouton temporaire → fidélité à 100 % (ou retour à 0 % si déjà pleine)
 $('testLoy').onclick = () => { loyalty.set(id, heat() >= 1 ? 0 : LOY_GOAL); showLoyalty(true); };
-function addLoyalty(sec){ loyalty.set(id, Math.min(LOY_GOAL, (loyalty.get(id) || 0) + Math.max(1, sec) * LOY_RATE)); showLoyalty(true); }
+// sec : durée regardée ; ratio : 1 pour une pastille, LOY_IDLE pour une vidéo d'attente
+function addLoyalty(sec, ratio = 1){ loyalty.set(id, Math.min(LOY_GOAL, (loyalty.get(id) || 0) + Math.max(.5, sec) * LOY_RATE * ratio)); showLoyalty(true); }
 let loopOn = false;                       // bouton boucle : la vidéo en cours se rejoue au lieu d'enchaîner
 let variantOn = false, variant = null;   // mode special (bouton flamme) et réglages special de la personne
 let mode = 'idle';   // 'idle' : vidéos d'attente enchaînées | 'element' : une pastille jouée une fois | 'transition' : vidéo de bascule special
@@ -336,14 +355,13 @@ function buildChips(){
     const b = document.createElement('button');
     b.className = 'chip'; b.setAttribute('role', 'option'); b.title = el;
     b.textContent = pretty(el);
-    b.onclick = () => playElement(i);
+    b.onclick = () => { playElement(i); sendBubble(pretty(el), b); };   // tap : la vidéo + une bulle qui s'envole
     $('chips').append(b);
   });
   refreshChips(false);
 }
 // Flamme éteinte : seules les vidéos special sont visibles ; flamme allumée : toutes (live par défaut, "specialOnly")
 const isLocked = i => !!(variant && variant.lock && !variantOn && !variant.lock.has(elements[i]));
-const visibleIdx = () => elements.map((_, i) => i).filter(i => !isLocked(i));
 // Met à jour les pastilles : cachées / débloquées / en « feu » ; anim = effets de particules
 function refreshChips(anim){
   [...$('chips').children].forEach((b, i) => {
@@ -398,6 +416,22 @@ setInterval(() => {
     setTimeout(() => p.remove(), 1700);
   }
 }, 130);
+// Tap sur une pastille : une bulle avec le nom de la vidéo s'envole depuis le bas de la vidéo, au-dessus de la pastille
+function sendBubble(text, from){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const box = $('edge'), a = box.getBoundingClientRect(), r = from.getBoundingClientRect(), W = box.clientWidth;
+  const e = document.createElement('span'); e.className = 'emo me';
+  const s = document.createElement('span'); s.className = 'say me' + (r.left + r.width / 2 - a.left > W / 2 ? ' r' : ''); s.textContent = text;
+  s.style.setProperty('--a', '5px'); s.style.setProperty('--sw', '1.4s');
+  e.append(s);
+  e.style.top = (r.top - a.top - 36) + 'px';
+  e.style.setProperty('--dy', -(220 + Math.random() * 80) + 'px');
+  e.style.setProperty('--d', '3.2s');
+  box.append(e);
+  const half = s.offsetWidth / 2 + 14, x = r.left - a.left + r.width / 2;
+  e.style.left = Math.min(Math.max(x, half), W - half) + 'px';
+  setTimeout(() => e.remove(), 3400);
+}
 // Emojis qui montent comme de la fumée depuis le bas et les côtés (liste "loyaltyEmojis" de cams.js) :
 // rares à partir de 40 % de la barre, de plus en plus nombreux jusqu'au maximum quand elle est pleine
 const EMO_FROM = .4;
@@ -539,6 +573,7 @@ function play(src, at = 0){
   const seek = () => { try { n.currentTime = at ? Math.min(at, (n.duration || at) - 0.05) : 0; } catch (e) {} };
   if (n.readyState >= 1) seek(); else if (at) n.addEventListener('loadedmetadata', seek, {once: true});
   n.muted = userMuted;
+  applySpeed(n);
   const onPlaying = () => { n.removeEventListener('playing', onPlaying); if (pending === src && n.dataset.src === src) swapTo(n); };
   n.addEventListener('playing', onPlaying);
   n.play().catch(() => { n.muted = true; syncMute(); n.play().catch(() => {}); });
@@ -560,8 +595,10 @@ for (const x of ALL) {
   x.addEventListener('ended', e => {
     if (e.target !== V()) return;
     if (mode === 'transition') { idles.length ? nextIdle() : playIdle(); return; }   // fin de transition → attente
-    if (mode === 'element') addLoyalty(e.target.duration || 0);   // vidéo regardée jusqu'au bout → points selon sa durée
+    if (mode === 'idle' && e.target.dataset.src === pending) addLoyalty(e.target.duration || 0, LOY_IDLE);   // vidéo d'attente regardée jusqu'au bout → une fraction des points
+    if (mode === 'element' && e.target.dataset.src === pending) addLoyalty(e.target.duration || 0);   // pastille regardée jusqu'au bout → points selon sa durée (pas l'attente encore affichée si la pastille n'a pas chargé)
     if (loopOn) { e.target.currentTime = 0; e.target.play().catch(() => {}); return; }  // bouton boucle : rejoue la même vidéo
+    if (shuffleOn) { playRandom(); return; }                                              // bouton aléatoire : une autre vidéo au hasard
     if (!idles.length) { e.target.currentTime = 0; e.target.play().catch(() => {}); }
     else nextIdle();
   });
@@ -636,18 +673,13 @@ function preloadNeighbours(){
     const el = pre[k], src = firstSrc(targetFor(d));
     if (!src || (el.dataset.src === src && !el.error)) return;
     el.classList.remove('pv'); el.pause();
-    el.dataset.src = src; el.muted = true; el.src = src; el.load();
+    el.dataset.src = src; el.muted = true; el.src = src; el.load(); applySpeed(el);
   });
 }
-// Personnes parmi lesquelles on navigue : celles du filtre couleur actif (si la personne affichée en fait partie), sinon toutes
-const colors = new Map();      // id → [couleurs] (propriété "color" de cams.js, texte ou liste)
-let colorFilter = '';
-const inFilter = i => !colorFilter || (colors.get(i) || []).includes(colorFilter);
-const pool = () => { const L = ids.filter(inFilter); return L.length > 1 && L.includes(id) ? L : ids; };
-const neighbour = d => { const L = pool(); return L[(L.indexOf(id) + d + L.length) % L.length]; };
+const neighbour = d => ids[(ids.indexOf(id) + d + ids.length) % ids.length];
 // Swipe à gauche → personne suivante ; swipe à droite → personne au hasard (tirée d'avance pour pouvoir la précharger)
 let randTarget = '';
-function pickRandom(){ const L = pool().filter(x => x !== id); randTarget = L.length ? L[Math.floor(Math.random() * L.length)] : id; }
+function pickRandom(){ const L = ids.filter(x => x !== id); randTarget = L.length ? L[Math.floor(Math.random() * L.length)] : id; }
 const targetFor = d => d > 0 ? neighbour(1) : randTarget;
 // Bouton special : bascule le mode.
 // - Si une vidéo de transition est configurée ("specialOn" / "specialOff"), elle est jouée, puis retour à l'attente.
@@ -668,20 +700,26 @@ $('varBtn').onclick = () => {
   else if (mode === 'transition') playIdle();
   else { const o = N(), u = idles.length ? iurl(vname(idles[nextIdleN()])) : ''; if (u && o.dataset.src !== u) { o.dataset.src = u; o.src = u; o.load(); } }
 };
-function go(d){
-  const vis = visibleIdx();
-  if (!vis.length) return;
-  if (mode !== 'element') { if (d > 0) playElement(vis[0]); return; }   // attente ou transition
-  const n = vis.indexOf(idx) + d;
-  if (n < 0) playIdle();                       // avant la première pastille : retour à l'attente
-  else if (n < vis.length) playElement(vis[n]);
-}
 function ui(){
   centerChip(true);
-  const vis = visibleIdx();
-  $('prev').disabled = mode !== 'element' || (!idles.length && vis.indexOf(idx) <= 0);
-  $('next').disabled = !vis.length || (mode === 'element' && vis.indexOf(idx) >= vis.length - 1);
   history.replaceState(null, '', '#' + encodeURIComponent(id));
+}
+// ---------- Vitesse de lecture (x1 → x1.5 → x2) et lecture aléatoire ----------
+const SPEEDS = [1, 1.5, 2];
+let speed = 1, shuffleOn = false;
+const applySpeed = el => { el.defaultPlaybackRate = el.playbackRate = speed; };
+$('speed').onclick = () => {
+  speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length];
+  $('speed').textContent = 'x' + speed;
+  ALL.forEach(applySpeed);
+};
+$('shuffle').onclick = () => { shuffleOn = !shuffleOn; $('shuffle').setAttribute('aria-pressed', shuffleOn); };
+// Aléatoire : une autre vidéo visible de la personne, différente de celle qui vient de finir si possible
+function playRandom(){
+  const vis = elements.map((_, i) => i).filter(i => !isLocked(i));
+  if (!vis.length) { idles.length ? nextIdle() : playIdle(); return; }
+  const others = vis.length > 1 ? vis.filter(i => i !== idx) : vis;
+  playElement(others[Math.floor(Math.random() * others.length)]);
 }
 // Carte de message : titre + détail (URL…). msg() sans argument la cache.
 function msg(title, detail = '', info = false){
@@ -725,7 +763,7 @@ function showPreview(d){
   const el = pre[d > 0 ? 0 : 1], other = pre[d > 0 ? 1 : 0];
   other.classList.remove('pv'); other.pause();
   if (el.classList.contains('pv') || el.error) return;
-  el.classList.add('pv'); el.muted = true;
+  el.classList.add('pv'); el.muted = true; applySpeed(el);
   try { el.currentTime = 0; } catch (_) {}
   el.play().catch(() => {});
 }
@@ -801,15 +839,12 @@ $('chips').addEventListener('scroll', wake, {passive: true});
 wake();
 
 // ---------- Commandes ----------
-$('prev').onclick = () => go(-1);
-$('next').onclick = () => go(1);
 $('idBtn').onclick = e => { e.stopPropagation(); openMenu($('menu').hidden); };
 document.addEventListener('click', e => { if (!$('pick').contains(e.target)) openMenu(false); });
 document.addEventListener('keydown', e => {
+  if (locked) return;                          // rien ne se lance tant que la fausse page 404 est affichée
   if (e.key === 'Escape') { openMenu(false); $('idBtn').focus(); return; }
   if (!$('menu').hidden) return;
-  if (e.key === 'ArrowRight') go(1);
-  if (e.key === 'ArrowLeft') go(-1);
   if (e.key === ' ') { e.preventDefault(); toggle(); }
 });
 
@@ -891,7 +926,6 @@ function parseConfig(j){
       if (!Array.isArray(idleSpec)) idl.splice(0, idl.length, ...idleList(idleCount, pat));
     }
     if (o.label) labels.set(i, String(o.label));
-    colors.set(i, (Array.isArray(o.color) ? o.color : o.color != null ? [o.color] : []).map(c => String(c).trim().toLowerCase()).filter(Boolean));
     ids.push(i);
     // Mode special : bouton flamme affiché si au moins une vidéo de la personne a "special": true.
     // Les vidéos d'attente ont aussi leur version special (désactivable avec "idleSpecial": false)
@@ -914,20 +948,6 @@ function parseConfig(j){
 }
 function buildMenu(){
   $('menu').textContent = '';
-  // Filtres par couleur (affichés seulement si au moins une personne a "color")
-  const all = [...new Set([...colors.values()].flat())];
-  if (all.length) {
-    const f = document.createElement('div'); f.className = 'filt'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Filter by color');
-    for (const c of ['', ...all]) {
-      const t = document.createElement('button');
-      t.className = 'fc'; t.dataset.c = c; t.setAttribute('aria-pressed', c === colorFilter);
-      if (c && CSS.supports('color', c)) { const dot = document.createElement('i'); dot.style.background = c; t.append(dot); }
-      t.append(c ? c[0].toUpperCase() + c.slice(1) : 'All');
-      t.onclick = e => { e.stopPropagation(); colorFilter = c; applyFilter(); };
-      f.append(t);
-    }
-    $('menu').append(f);
-  }
   for (const i of ids) {
     const b = document.createElement('button');
     b.dataset.id = i; b.setAttribute('role', 'option');
@@ -941,12 +961,35 @@ function buildMenu(){
     b.onclick = () => { openMenu(false); switchTo(i); };
     $('menu').append(b);
   }
-  applyFilter();
 }
-function applyFilter(){
-  for (const t of $('menu').querySelectorAll('.fc')) t.setAttribute('aria-pressed', t.dataset.c === colorFilter);
-  for (const b of $('menu').querySelectorAll('button[data-id]')) b.hidden = !inFilter(b.dataset.id);
-  if (id) preloadNeighbours();             // le swipe suit le filtre : on recharge les voisins
+
+// ---------- Fausse page 404 (verrou) ----------
+// "unlock" dans cams.js : suite de coins à toucher, ex. ["tl", "br", "tl", "tr", "bl"]
+// (tl = haut gauche, tr = haut droite, bl = bas gauche, br = bas droite ; "hg", "hd", "bg", "bd" acceptés aussi).
+// Aucune vidéo n'est chargée avant le déverrouillage. Une erreur de coin fait recommencer la séquence ; 5 s sans toucher aussi.
+let locked = true;
+const CORNER = {tl: 'tl', topleft: 'tl', hg: 'tl', hautgauche: 'tl', tr: 'tr', topright: 'tr', hd: 'tr', hautdroite: 'tr',
+                bl: 'bl', bottomleft: 'bl', bg: 'bl', basgauche: 'bl', br: 'br', bottomright: 'br', bd: 'br', basdroite: 'br'};
+const parseUnlock = v => (Array.isArray(v) ? v : []).map(x => CORNER[String(x).toLowerCase().replace(/[^a-z]/g, '')]).filter(Boolean);
+function lockScreen(seq, onOpen){
+  const L = $('lock'), title = document.title;
+  document.title = '404 Not Found';
+  let pos = 0, last = 0;
+  L.addEventListener('pointerdown', e => {
+    const z = Math.max(70, Math.min(innerWidth, innerHeight) * .18);       // taille des zones invisibles des coins
+    const v = e.clientY < z ? 't' : e.clientY > innerHeight - z ? 'b' : '';
+    const hz = e.clientX < z ? 'l' : e.clientX > innerWidth - z ? 'r' : '';
+    if (!v || !hz) return;                                                 // hors des coins : ignoré
+    const c = v + hz, now = performance.now();
+    if (now - last > 5000) pos = 0;
+    last = now;
+    pos = c === seq[pos] ? pos + 1 : (c === seq[0] ? 1 : 0);
+    if (pos < seq.length) return;
+    locked = false; document.title = title;                                // séquence complète : la page s'ouvre
+    L.classList.add('out');
+    setTimeout(() => { L.hidden = true; }, 520);
+    onOpen();
+  });
 }
 
 // ---------- Démarrage ----------
@@ -956,19 +999,21 @@ try {
   thumb = String(j.thumb || '').trim();
   LOY_GOAL = Math.max(1, Number(j.loyaltyGoal) || 100);       // points pour remplir la barre
   LOY_RATE = Math.max(0.01, Number(j.loyaltyPerSecond) || 2);   // points gagnés par seconde de vidéo regardée jusqu'au bout
+  if (j.loyaltyIdleRatio != null && isFinite(+j.loyaltyIdleRatio)) LOY_IDLE = Math.max(0, +j.loyaltyIdleRatio);   // part des points pour une vidéo d'attente
   if (Array.isArray(j.loyaltyEmojis) && j.loyaltyEmojis.length) EMOJIS = j.loyaltyEmojis.map(String);
   parseConfig(j);
   buildMenu();
   // Départ : id de l'adresse (#id) si présent, sinon le premier ; toujours en attente (idle)
   const hId = decodeURIComponent(location.hash.slice(1)).split('/').pop();
   setId(ids.includes(hId) ? hId : ids[0]);
-  playIdle();
-  preloadNeighbours();
-  syncMute();
+  const start = () => { playIdle(); preloadNeighbours(); syncMute(); };
+  const seq = parseUnlock(j.unlock);
+  if (seq.length) lockScreen(seq, start); else { $('lock').hidden = true; locked = false; start(); }
 } catch (e) {
+  $('lock').hidden = true; locked = false;
   console.error('[cams] Config:', e.message);
   msg('Could not load config', e.message);
-  $('prev').disabled = $('next').disabled = $('toggle').disabled = true;
+  $('toggle').disabled = $('speed').disabled = $('shuffle').disabled = true;
 }
 }
 </script>
