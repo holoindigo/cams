@@ -737,7 +737,10 @@ function playRandom(){
   const vis = elements.map((_, i) => i).filter(i => !isLocked(i));
   if (!vis.length) { idles.length ? nextIdle() : playIdle(); return; }
   const others = vis.length > 1 ? vis.filter(i => i !== idx) : vis;
-  playElement(others[Math.floor(Math.random() * others.length)]);
+  const k = others[Math.floor(Math.random() * others.length)];
+  playElement(k);
+  // même bulle qu'au tap sur la pastille, une fois la rangée recentrée sur elle
+  setTimeout(() => { const b = $('chips').children[k]; if (b && idx === k) sendBubble(pretty(elements[k]), b); }, 350);
 }
 // Carte de message : titre + détail (URL…). msg() sans argument la cache.
 function msg(title, detail = '', info = false){
