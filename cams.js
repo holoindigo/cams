@@ -59,18 +59,18 @@ window.CAMS = {
         "level_9_fuck"
       ]
     },
-    { "id": "472074", "label": "aaa", "roulette": true },
-    { "id": "472075", "label": "bbb", "roulette": true },
-    { "id": "472072", "label": "ccc", "roulette": true },
-    { "id": "472080", "label": "ddd", "roulette": true },
-    { "id": "472082", "label": "eee", "roulette": true },
-    { "id": "472081", "label": "fff", "roulette": true },
-    { "id": "472073", "label": "ggg", "roulette": true },
-    { "id": "472077", "label": "Roulette 8", "roulette": true },
-    { "id": "472083", "label": "Roulette 9", "roulette": true },
-    { "id": "472076", "label": "Roulette 10", "roulette": true },
-    { "id": "472079", "label": "Roulette 11", "roulette": true },
-    { "id": "472078", "label": "Roulette 12", "roulette": true }
+    { "id": "472074", "label": "Alice", "roulette": true },
+    { "id": "472075", "label": "Camille", "roulette": true },
+    { "id": "472072", "label": "Chloé", "roulette": true },
+    { "id": "472080", "label": "Emma", "roulette": true },
+    { "id": "472082", "label": "Inès", "roulette": true },
+    { "id": "472081", "label": "Jade", "roulette": true },
+    { "id": "472073", "label": "Léa", "roulette": true },
+    { "id": "472077", "label": "Louise", "roulette": true },
+    { "id": "472083", "label": "Manon", "roulette": true },
+    { "id": "472076", "label": "Sarah", "roulette": true },
+    { "id": "472079", "label": "Zoé", "roulette": true },
+    { "id": "472078", "label": "Lina", "roulette": true }
   ],
   "cams": {
     "url": "https://s3mdc.b-cdn.net/cams/{{id}}/{{element}}.mp4",
