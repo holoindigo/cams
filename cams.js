@@ -1,34 +1,22 @@
 window.CAMS = {
   "thumb": "images/{{id}}.png",
   "special": { "suffix": "naked", "label": "Naked" },
+  "loyaltyGoal": 100,
+  "loyaltyPerSecond": 0.5,
+  "loyaltyEmojis": ["🔥", "💖", "😍", "🍆", "💋", "🥵", "💦", "slutt", "let me cum"],
 
-  "ids": [{
-      "id": "472408",
-      "label": "Amelia"
-    },
-    {
-      "id": "472437",
-      "label": "Sasha"
-    },
-    {
-      "id": "472680",
-      "label": "Ivy More"
-    },
-    {
-      "id": "472411",
-      "label": "Lisa"
-    },
-    {
-      "id": "472428",
-      "label": "Mary"
-    },
-    {
-      "id": "472564",
-      "label": "Mia Sol"
-    },
+  "ids": [
+    { "id": "472408", "label": "Amelia", idle: 4, "color": "black" },
+    { "id": "472437", "label": "Sasha", idle: 3, "color": "black" },
+    { "id": "472680", "label": "Ivy More", idle: 4, "color": "blond" },
+    { "id": "472411", "label": "Lisa", idle: 3, "color": "blond"  },
+    { "id": "472428", "label": "Mary", idle: 4, "color": "red" }, 
+    { "id": "472564", "label": "Mia Sol", idle: 4, "color": "brown" },
     {
       "id": "472635",
       "label": "Maya",
+      "idle": 4,
+      "color": "brown",
       "live": true,
       "specialOn": "undress",
       "specialOff": "redress",     
@@ -46,6 +34,8 @@ window.CAMS = {
     {
       "id": "3410",
       "label": "Skye",
+      "idle": 4,
+      "color": "blond",
       "live": true,
       "specialOn": "level_3_undress_bra",
       "specialOff": "level_3_putting_on_bra",    
@@ -59,18 +49,21 @@ window.CAMS = {
         "level_9_fuck"
       ]
     },
-    { "id": "472074", "label": "Alice", "roulette": true },
-    { "id": "472075", "label": "Camille", "roulette": true },
-    { "id": "472072", "label": "Chloé", "roulette": true },
-    { "id": "472080", "label": "Emma", "roulette": true },
-    { "id": "472082", "label": "Inès", "roulette": true },
-    { "id": "472081", "label": "Jade", "roulette": true },
-    { "id": "472073", "label": "Léa", "roulette": true },
-    { "id": "472077", "label": "Louise", "roulette": true },
-    { "id": "472083", "label": "Manon", "roulette": true },
-    { "id": "472076", "label": "Sarah", "roulette": true },
-    { "id": "472079", "label": "Zoé", "roulette": true },
-    { "id": "472078", "label": "Lina", "roulette": true }
+    { "id": "472069", "label": "Clara", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472070", "label": "Mistral", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472071", "label": "Ruby", "roulette": true, "idle": 2, "color": "blond"  },
+    { "id": "472074", "label": "Alice", "roulette": true, "idle": 2, "color": "black" },
+    { "id": "472075", "label": "Camille", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472072", "label": "Chloé", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472080", "label": "Emma", "roulette": true, "idle": 2, "color": "black" },
+    { "id": "472082", "label": "Inès", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472081", "label": "Jade", "roulette": true, "idle": 2, "color": "red" },
+    { "id": "472073", "label": "Léa", "roulette": true, "idle": 2, "color": "black" },
+    { "id": "472077", "label": "Louise", "roulette": true, "idle": 2, "color": "black" },
+    { "id": "472083", "label": "Manon", "roulette": true, "idle": 3, "color": "brown" },
+    { "id": "472076", "label": "Sarah", "roulette": true, "idle": 2, "color": "blond" },
+    { "id": "472079", "label": "Zoé", "roulette": true, "idle": 2, "color": "black" },
+    { "id": "472078", "label": "Lina", "roulette": true, "idle": 2, "color": "red" }
   ],
   "cams": {
     "url": "https://s3mdc.b-cdn.net/cams/{{id}}/{{element}}.mp4",
