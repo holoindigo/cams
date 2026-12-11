@@ -15,12 +15,10 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;backgr
 .top,.bottom{position:absolute;left:0;right:0;display:flex;gap:10px;align-items:center;padding:12px;z-index:2}
 .top{top:0;padding-top:max(12px,env(safe-area-inset-top));background:linear-gradient(#000a,#0000)}
 .bottom{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(#0000,#000a)}
-select,button{font:600 15px system-ui,sans-serif;color:#fff;background:#1c1f26e6;border:1px solid #ffffff40;border-radius:8px;min-height:44px;padding:0 14px}
-select{flex:1 1 0;min-width:0;cursor:pointer;text-overflow:ellipsis}
+button{font:600 15px system-ui,sans-serif;color:#fff;background:#1c1f26e6;border:1px solid #ffffff40;border-radius:8px;min-height:44px;padding:0 14px}
 button{cursor:pointer}
-button:hover:not(:disabled),select:hover{background:#2c313be6}
+button:hover:not(:disabled){background:#2c313be6}
 button:disabled{opacity:.35;cursor:default}
-select:focus-visible,button:focus-visible{outline:2px solid #4c8dff;outline-offset:2px}
 /* Menu des ids avec miniatures */
 .pick{flex:1 1 0;min-width:0}
 .pick>button{display:flex;align-items:center;gap:10px;min-width:0;padding:5px 12px 5px 6px;width:100%;min-height:56px;border-radius:999px}
@@ -74,12 +72,10 @@ video{touch-action:none}
 /* ===== Glassmorphism : verre très transparent et flouté pour tout le HUD ===== */
 :root{--glass:rgba(255,255,255,.08);--glass-hi:rgba(255,255,255,.16);--edge:rgba(255,255,255,.28);--blur:blur(18px) saturate(170%)}
 .top,.bottom{background:none}
-select,button,.menu,#pz{background-color:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
-select,button{border-radius:14px}
-button:hover:not(:disabled),select:hover{background-color:var(--glass-hi)}
+button,.menu,#pz{background-color:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 8px 24px rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.45)}
+button{border-radius:14px}
+button:hover:not(:disabled){background-color:var(--glass-hi)}
 button:disabled{opacity:.4}
-select{-webkit-appearance:none;appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center}
-select option{background:#1c1f26;color:#fff}
 .pick>button{border-radius:999px}
 .menu{border-radius:20px;background-color:rgba(255,255,255,.07)}
 .menu button{background:transparent;border-color:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:14px}
@@ -89,9 +85,9 @@ select option{background:#1c1f26;color:#fff}
 .th:not(:has(img)){background:rgba(255,255,255,.12)}
 .live{box-shadow:0 0 12px rgba(255,45,135,.55)}
 #pz{border-radius:50%;background-color:rgba(255,255,255,.1)}
-select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
+button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
 /* Deux lecteurs superposés : la vidéo suivante se précharge dans celui qui est caché (pas d'écran noir) */
-#stage{position:absolute;inset:0;touch-action:none;cursor:pointer}
+#stage{position:absolute;inset:0;z-index:0;touch-action:none;cursor:pointer}   /* contexte propre : les calques d'effets (z 1) passent au-dessus des vidéos */
 .app.idle #stage{cursor:none}
 #stage video{pointer-events:none;opacity:0}
 #stage video.on{opacity:1}
@@ -109,7 +105,8 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
 .pick>button{width:auto;max-width:100%;padding-right:14px}
 .pick>button::after{margin-left:6px}
 .rb{flex:none;width:46px;height:46px;min-height:0;padding:0;border-radius:50% !important;display:grid;place-items:center}
-.rail{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;flex-direction:column;gap:10px}
+.rail{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;bottom:calc(var(--bh,150px) + 6px);display:flex;flex-direction:column;align-items:center;gap:10px;z-index:2;transition:opacity .3s}
+.app.idle .rail{opacity:0;pointer-events:none}
 .menu{z-index:5;right:70px !important}
 .top{padding-right:70px}
 .rb[aria-pressed=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important;box-shadow:0 0 16px rgba(255,45,135,.5)}
@@ -125,7 +122,6 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
 .pt.up{animation:rise var(--d,1.4s) ease-out forwards}
 @keyframes rise{0%{transform:translate(-50%,0) scale(1);opacity:0}15%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),var(--dy)) scale(.3);opacity:0}}
 .chip.unlock{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
-@keyframes shine{60%,100%{transform:translateX(120%)}}
 @keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
 #fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
 .pt{position:absolute;width:var(--s,6px);height:var(--s,6px);border-radius:50%;background:var(--c);box-shadow:0 0 6px var(--c),0 0 12px var(--c);animation:burst var(--d,.8s) ease-out forwards}
@@ -148,9 +144,9 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
 @keyframes flick{50%{box-shadow:0 0 22px rgba(255,90,20,.8),0 0 40px rgba(255,45,135,.45)}}
 @media (prefers-reduced-motion:reduce){.chip.sp,#varBtn .emb,#varBtn::after,.pt{animation:none !important;display:none}}
 /* Barre de fidélité (session uniquement, par personne) */
-.loy{display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;margin-top:4px;font:700 11px/1 system-ui;color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6)}
+.loy{--heat:0;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:4px 0;margin-top:4px;font:700 11px/1 system-ui;color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6)}
 .loyIc{display:inline-flex;color:rgba(255,255,255,.55);transition:color .4s}
-.loy .bar{position:relative;flex:none;width:8px;height:120px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.loy .bar{position:relative;flex:1;min-height:60px;width:10px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
 .loy i{position:absolute;left:0;right:0;bottom:0;height:0;border-radius:99px;background:linear-gradient(0deg,#ff2d87,#ff7a1a,#ffd36b);transition:height .7s cubic-bezier(.2,.9,.3,1)}
 .loyN{font-size:10px;text-align:center;font-variant-numeric:tabular-nums}
 .loy.full .loyIc{color:#ffb347;filter:drop-shadow(0 0 4px #ff7a1a)}
@@ -168,10 +164,39 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
 #peek .th{width:110px;height:110px;font-size:34px;box-shadow:0 0 0 3px rgba(0,0,0,.4),0 0 0 6px #ff2d87,0 0 40px rgba(255,45,135,.5)}
 #peek b{font-size:22px;text-shadow:0 2px 8px #000}
 /* Feu sur les bords de l'écran : plus la barre de fidélité est remplie, plus c'est intense */
-#edge{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;--heat:0;box-shadow:inset 0 0 calc(var(--heat) * 70px) calc(var(--heat) * 6px) rgba(255,90,20,calc(var(--heat) * .55)),inset 0 0 calc(var(--heat) * 24px) rgba(255,45,135,calc(var(--heat) * .5));transition:box-shadow 1s}
+#edge{position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden;--heat:0;box-shadow:inset 0 0 calc(var(--heat) * 90px) calc(var(--heat) * 10px) rgba(255,90,20,calc(var(--heat) * .65)),inset 0 0 calc(var(--heat) * 30px) rgba(255,45,135,calc(var(--heat) * .55)),inset 0 calc(var(--heat) * -40px) calc(var(--heat) * 60px) calc(var(--heat) * -20px) rgba(255,150,40,calc(var(--heat) * .6));transition:box-shadow 1s;animation:edgeFlick 1.3s ease-in-out infinite}
+@keyframes edgeFlick{50%{filter:brightness(1.3) saturate(1.2)}}
+/* Langues de flamme floues qui montent des bords, et étincelles qui pétillent */
+.fl{position:absolute;width:var(--z);height:calc(var(--z) * 1.4);border-radius:50% 50% 45% 45%;background:radial-gradient(ellipse at 50% 70%,rgba(255,240,180,.95),rgba(255,140,30,.8) 35%,rgba(255,60,40,.35) 60%,rgba(255,45,135,0) 75%);filter:blur(5px);mix-blend-mode:screen;transform:translate(-50%,-50%);animation:flameUp var(--d,1.3s) ease-out forwards}
+@keyframes flameUp{0%{transform:translate(-50%,-50%) scale(.6);opacity:0}20%{opacity:var(--o,.9)}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.25,.5);opacity:0}}
+.tw{position:absolute;width:var(--z,4px);height:var(--z,4px);border-radius:50%;background:#fff;box-shadow:0 0 6px #fff,0 0 12px #ffd36b,0 0 18px #ff7a1a;transform:translate(-50%,-50%) scale(0);animation:twinkle var(--d,.8s) ease-in-out forwards}
+@keyframes twinkle{0%,100%{transform:translate(-50%,-50%) scale(0);opacity:0}45%{transform:translate(-50%,-50%) scale(1.5);opacity:1}}
 #edge .pt{animation:edgeRise var(--d,1.6s) ease-out forwards}
 @keyframes edgeRise{0%{transform:translate(-50%,-50%) scale(1);opacity:0}12%{opacity:var(--o,1)}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){#edge .pt{display:none}#stage,#peek{transition:none}}
+/* Fidélité progressive : la lueur de la barre, la flamme et la pointe chaude grandissent avec le pourcentage */
+.loy .bar{overflow:visible;box-shadow:inset 0 1px 2px rgba(0,0,0,.4),0 0 calc(var(--heat) * 16px) rgba(255,110,30,calc(var(--heat) * .85)),0 0 calc(var(--heat) * 30px) rgba(255,45,135,calc(var(--heat) * .45))}
+.loy i{min-height:0;overflow:hidden}   /* le reflet blanc reste à l'intérieur du remplissage */
+.loy .bar{--fill:0%}
+.loy .bar::before{content:"";position:absolute;z-index:1;left:50%;bottom:var(--fill);transition:bottom .7s cubic-bezier(.2,.9,.3,1);width:calc(6px + var(--heat) * 16px);height:calc(6px + var(--heat) * 16px);transform:translate(-50%,50%);border-radius:50%;background:radial-gradient(circle,#fff6d0,#ffb347 40%,rgba(255,80,20,0) 70%);opacity:calc(var(--heat) * 1.4);filter:blur(1px);pointer-events:none}
+.loyIc{transform:scale(calc(1 + var(--heat) * .7));color:color-mix(in srgb,#ffb347 calc(var(--heat) * 100%),rgba(255,255,255,.55));filter:drop-shadow(0 0 calc(var(--heat) * 6px) #ff7a1a);transition:transform .6s,color .6s}
+/* Bulles d'emojis (barre pleine) : montent du bas et des côtés, derrière les boutons */
+.emo{position:absolute;line-height:1;pointer-events:none;transform:translate(-50%,0);animation:smoke var(--d,4s) linear forwards}
+.emo>span{display:block;white-space:nowrap;font-size:var(--fs,24px);animation:sway var(--sw,1.6s) ease-in-out infinite alternate;filter:drop-shadow(0 2px 6px rgba(0,0,0,.45))}
+/* Mot ou phrase : petite bulle de discussion avec sa pointe, à la taille du texte */
+.emo>span.say{font:700 12px/1.25 system-ui,sans-serif;color:#2a1a10;background:rgba(255,250,240,.95);padding:5px 10px;border-radius:12px;position:relative;filter:drop-shadow(0 3px 8px rgba(0,0,0,.35))}
+.emo>span.say::after{content:"";position:absolute;left:12px;bottom:-5px;width:10px;height:10px;background:inherit;border-radius:0 0 3px 0;transform:skewX(-20deg) rotate(45deg)}
+.emo>span.say.r::after{left:auto;right:12px;transform:skewX(20deg) rotate(45deg)}
+@keyframes smoke{0%{transform:translate(-50%,0);opacity:0}15%{opacity:1}65%{opacity:1}100%{transform:translate(-50%,var(--dy));opacity:0}}
+@keyframes sway{from{transform:translateX(calc(var(--a,8px) * -1)) rotate(-6deg)}to{transform:translateX(var(--a,8px)) rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){.emo,.loy .bar::before,.fl,.tw{display:none}}
+#testLoy{font:800 11px system-ui;border-style:dashed !important;color:#ffd36b}
+/* Filtres couleur en tête de la grille des personnes */
+.filt{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;padding:2px 2px 6px;border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:2px}
+.menu .fc{flex-direction:row;gap:6px;min-height:32px;padding:0 12px;border-radius:999px !important;border:1px solid rgba(255,255,255,.25) !important;font-size:12px;font-weight:600}
+.menu .fc[aria-pressed=true]{background-color:rgba(255,45,135,.85) !important;border-color:rgba(255,120,180,.9) !important}
+.fc i{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+.menu button[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -194,12 +219,14 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
     <button id="idBtn" aria-haspopup="listbox" aria-expanded="false"><span class="th" id="idTh"></span><span class="who"><span class="lab" id="idLab"></span><span class="live">LIVE</span></span></button>
     <div class="menu" id="menu" role="listbox" hidden></div>
   </div>
-  <div class="rail" aria-label="Settings">
+</div>
+<div class="rail" id="rail" aria-label="Settings">
     <button class="rb" id="muteBtn" aria-label="Mute"></button>
     <button class="rb" id="loopBtn" aria-pressed="false" aria-label="Loop" title="Loop"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg></button>
     <button class="rb" id="varBtn" aria-pressed="false" hidden><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><span class="emb"></span><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 1.5c1.2 3.8-1.3 6-2.9 8C8 11.4 6 13.3 6 16a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.5-5.8.1 1.7-.6 3.1-1.9 3.7.7-4.3-.6-8.3-1.1-12.4z"/></svg></button>
+    <!-- TEST : bouton temporaire, met la fidélité à 100 % (ou à 0 %). À supprimer avec sa ligne de script « TEST ». -->
+    <button class="rb" id="testLoy" title="Test: loyalty 100% / 0%" aria-label="Test: loyalty 100% / 0%">100</button>
     <div class="loy" id="loy" title="Loyalty"><span class="loyIc" id="loyIc"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12.5 1.5c1.2 3.8-1.3 6-2.9 8C8 11.4 6 13.3 6 16a6 6 0 0 0 12 0c0-2.4-1.1-4.3-2.5-5.8.1 1.7-.6 3.1-1.9 3.7.7-4.3-.6-8.3-1.1-12.4z"/></svg></span><div class="bar"><i id="loyFill"></i></div><span class="loyN" id="loyN">0/10</span></div>
-  </div>
 </div>
 <div class="bottom">
   <div class="chips" id="chips" role="listbox" aria-label="Videos"></div>
@@ -219,21 +246,28 @@ select:focus-visible,button:focus-visible{outline:2px solid rgba(255,255,255,.8)
 const $ = id => document.getElementById(id);
 let ids = [], elements = [], idles = [], tpl = '', thumb = '', id = '';
 // Fidélité : vidéos (éléments) regardées jusqu'au bout, par personne, pour cette session seulement
+// Points de fidélité : chaque vidéo (pastille) regardée jusqu'au bout rapporte sa durée × "loyaltyPerSecond",
+// jusqu'à "loyaltyGoal" points. Par personne, pour la session seulement.
 const loyalty = new Map();
-let LOY_GOAL = 10;
+let LOY_GOAL = 100, LOY_RATE = 2, EMOJIS = ['🧑‍🍳', '👩‍🍳', '👨‍🍳', '🍞', '🥐', '🥖', '🥨', '🧁', '🍪', '🍄', '⭐', '✨'];
+const heat = () => Math.min((loyalty.get(id) || 0) / LOY_GOAL, 1);     // 0 → 1 : intensité de tous les effets de feu
 function showLoyalty(anim){
-  const n = Math.min(loyalty.get(id) || 0, LOY_GOAL), full = n >= LOY_GOAL;
-  $('loyFill').style.height = (n / LOY_GOAL * 100) + '%';
-  $('loyN').textContent = full ? 'Loyal' : `${n}/${LOY_GOAL}`;
+  const r = heat(), full = r >= 1;
+  $('loyFill').style.height = (r * 100) + '%';
+  $('loy').querySelector('.bar').style.setProperty('--fill', (r * 100) + '%');
+  $('loyN').textContent = full ? 'Loyal' : Math.floor(r * 100) + '%';
   const was = $('loy').classList.contains('full');
   $('loy').classList.toggle('full', full);
-  $('edge').style.setProperty('--heat', (n / LOY_GOAL).toFixed(3));
-  if (anim && full && !was) setTimeout(() => { burst($('loy'), 34); burst($('loyIc') || $('loy'), 14); }, 500);
+  $('loy').style.setProperty('--heat', r.toFixed(3));
+  $('edge').style.setProperty('--heat', r.toFixed(3));
+  if (anim && full && !was) setTimeout(() => { burst($('loyFill'), 40); burst($('loyIc'), 16); }, 700);
 }
-function addLoyalty(){ loyalty.set(id, (loyalty.get(id) || 0) + 1); showLoyalty(true); }
+// TEST : bouton temporaire → fidélité à 100 % (ou retour à 0 % si déjà pleine)
+$('testLoy').onclick = () => { loyalty.set(id, heat() >= 1 ? 0 : LOY_GOAL); showLoyalty(true); };
+function addLoyalty(sec){ loyalty.set(id, Math.min(LOY_GOAL, (loyalty.get(id) || 0) + Math.max(1, sec) * LOY_RATE)); showLoyalty(true); }
 let loopOn = false;                       // bouton boucle : la vidéo en cours se rejoue au lieu d'enchaîner
-let variantOn = false, variant = null;   // vidéos alternatives (voir "variant" dans cams.js)
-let mode = 'idle';   // 'idle' : vidéos d'attente enchaînées | 'element' : un élément joué une fois
+let variantOn = false, variant = null;   // mode special (bouton flamme) et réglages special de la personne
+let mode = 'idle';   // 'idle' : vidéos d'attente enchaînées | 'element' : une pastille jouée une fois | 'transition' : vidéo de bascule special
 let idx = -1;        // élément en cours (-1 en attente)
 let idleN = 0;       // idle en cours
 
@@ -269,7 +303,7 @@ function setId(i){
   $('varBtn').setAttribute('aria-pressed', 'false');
   applyIdLists();
 }
-// Chaque id porte sa source (cams ou live) : URL, éléments et idle viennent de là
+// Chaque personne porte sa catégorie (cams, live ou roulette) : URL, vidéos, attente et special viennent de là
 function applyIdLists(){
   const p = per.get(id);
   if (!p) return;
@@ -343,28 +377,111 @@ setInterval(() => {
 }, 260);
 // Particules autour d'un élément (pastille, bouton)
 const FIRE = ['#ffd36b', '#ffb347', '#ff7a1a', '#ff4d6d', '#ff2d87', '#fff1c1'];
+// Hauteur des commandes du bas : la colonne de droite (et la barre de fidélité) s'arrête juste au-dessus
+new ResizeObserver(() => $('app').style.setProperty('--bh', $('app').querySelector('.bottom').offsetHeight + 'px')).observe(document.querySelector('.bottom'));
+// Braises qui s'échappent du haut de la barre de fidélité, de plus en plus nombreuses avec le pourcentage
+setInterval(() => {
+  const r = heat();
+  if (!r || $('app').classList.contains('idle') || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  if (Math.random() > .25 + r * .75) return;
+  const a = $('app').getBoundingClientRect(), f = $('loyFill').getBoundingClientRect();
+  for (let k = 0, n = 1 + Math.floor(r * 2.5 * Math.random()); k < n; k++) {
+    const p = document.createElement('span'); p.className = 'pt up';
+    p.style.left = (f.left - a.left + f.width / 2 + (Math.random() - .5) * 8) + 'px';
+    p.style.top = (f.top - a.top) + 'px';
+    p.style.setProperty('--dx', (Math.random() - .5) * (14 + r * 20) + 'px');
+    p.style.setProperty('--dy', -(14 + Math.random() * (20 + r * 40)) + 'px');
+    p.style.setProperty('--c', FIRE[Math.floor(Math.random() * 4)]);
+    p.style.setProperty('--s', 2 + Math.random() * (2 + r * 3) + 'px');
+    p.style.setProperty('--d', .8 + Math.random() * .7 + 's');
+    $('fx').append(p);
+    setTimeout(() => p.remove(), 1700);
+  }
+}, 130);
+// Emojis qui montent comme de la fumée depuis le bas et les côtés (liste "loyaltyEmojis" de cams.js) :
+// rares à partir de 40 % de la barre, de plus en plus nombreux jusqu'au maximum quand elle est pleine
+const EMO_FROM = .4;
+// Nombre de caractères visibles (un emoji composé comme 🧑‍🍳 compte pour 1)
+const seg1 = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter() : null;
+const graphemes = s => seg1 ? [...seg1.segment(String(s).trim())].length : [...String(s).trim()].length;
+setInterval(() => {
+  const r = heat();
+  if (r < EMO_FROM || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t = (r - EMO_FROM) / (1 - EMO_FROM);          // 0 → 1
+  if (Math.random() > .04 + t * t * .96) return;      // très rare au début, à chaque tick à 100 %
+  const box = $('edge'), W = box.clientWidth, H = box.clientHeight;
+  for (let k = 0, n = 1 + (t >= 1 && Math.random() < .4); k < n; k++) {
+    const e = document.createElement('span'); e.className = 'emo';
+    const s = document.createElement('span'), txt = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+    s.textContent = txt;
+    if (graphemes(txt) > 1) { s.className = 'say' + (Math.random() < .5 ? ' r' : ''); }   // mot / phrase → bulle ; 1 caractère → emoji brut
+    e.append(s);
+    const z = Math.random();
+    let x, y;
+    if (z < .5) { x = 16 + Math.random() * (W - 32); y = H - 28; }                 // bas
+    else if (z < .75) { x = 16 + Math.random() * 34; y = H * (.45 + Math.random() * .5); }   // côté gauche
+    else { x = W - 16 - Math.random() * 34; y = H * (.45 + Math.random() * .5); }            // côté droit
+    e.style.left = x + 'px'; e.style.top = y + 'px';
+    if (!s.className) s.style.setProperty('--fs', 18 + Math.random() * 14 + 'px');
+    s.style.setProperty('--a', 4 + Math.random() * 10 + 'px');
+    s.style.setProperty('--sw', 1.2 + Math.random() * 1.2 + 's');
+    s.style.animationDelay = -Math.random() * 2 + 's';
+    e.style.setProperty('--dy', -(150 + Math.random() * 170) + 'px');
+    e.style.setProperty('--d', 3.4 + Math.random() * 1.6 + 's');
+    box.append(e);
+    if (s.className) {                            // bulle : recalée pour rester entière dans l'écran (oscillation comprise)
+      const half = s.offsetWidth / 2 + 16;
+      e.style.left = Math.min(Math.max(x, half), W - half) + 'px';
+    }
+    setTimeout(() => e.remove(), 5200);
+  }
+}, 120);
 // Particules de feu le long des bords, en continu, dont la quantité et la taille suivent la fidélité
 setInterval(() => {
-  const heat = Math.min((loyalty.get(id) || 0) / LOY_GOAL, 1);
-  if (!heat || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const heatV = heat();
+  if (!heatV || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const box = $('edge'), W = box.clientWidth, H = box.clientHeight;
-  const n = Math.random() < heat ? 1 + Math.floor(Math.random() * (1 + heat * 4)) : 0;
+  const n = Math.random() < heatV ? 1 + Math.floor(Math.random() * (1 + heatV * 7)) : 0;
   for (let k = 0; k < n; k++) {
     const p = document.createElement('span'); p.className = 'pt';
     const side = Math.random(), m = 6;
     let x, y, dx, dy;
-    if (side < .4) { x = Math.random() * W; y = H - m; dx = (Math.random() - .5) * 30; dy = -(40 + Math.random() * 90 * (.5 + heat)); }   // bas : monte
+    if (side < .4) { x = Math.random() * W; y = H - m; dx = (Math.random() - .5) * 30; dy = -(40 + Math.random() * 90 * (.5 + heatV)); }   // bas : monte
     else if (side < .7) { x = m; y = Math.random() * H; dx = 10 + Math.random() * 30; dy = -(30 + Math.random() * 60); }            // gauche
     else if (side < .95) { x = W - m; y = Math.random() * H; dx = -(10 + Math.random() * 30); dy = -(30 + Math.random() * 60); }  // droite
     else { x = Math.random() * W; y = m; dx = (Math.random() - .5) * 30; dy = 20 + Math.random() * 30; }                            // haut
     p.style.left = x + 'px'; p.style.top = y + 'px';
     p.style.setProperty('--dx', dx + 'px'); p.style.setProperty('--dy', dy + 'px');
     p.style.setProperty('--c', FIRE[Math.floor(Math.random() * FIRE.length)]);
-    p.style.setProperty('--s', (2 + Math.random() * (3 + heat * 5)) + 'px');
+    p.style.setProperty('--s', (2 + Math.random() * (3 + heatV * 5)) + 'px');
     p.style.setProperty('--d', (1 + Math.random() * 1.2) + 's');
-    p.style.setProperty('--o', (.5 + heat * .5).toFixed(2));
+    p.style.setProperty('--o', (.5 + heatV * .5).toFixed(2));
     box.append(p);
     setTimeout(() => p.remove(), 2400);
+  }
+  // Langues de flamme (surtout en bas) et étincelles, de plus en plus nombreuses avec la fidélité
+  if (Math.random() < heatV * .9) for (let k = 0, m = 1 + Math.floor(heatV * 2.5 * Math.random()); k < m; k++) {
+    const f = document.createElement('span'); f.className = 'fl';
+    const side = Math.random();
+    const x = side < .6 ? Math.random() * W : side < .8 ? Math.random() * 18 : W - Math.random() * 18;
+    const y = side < .6 ? H - Math.random() * 10 : H * (.3 + Math.random() * .7);
+    f.style.left = x + 'px'; f.style.top = y + 'px';
+    f.style.setProperty('--z', (16 + Math.random() * 30) * (.5 + heatV * .8) + 'px');
+    f.style.setProperty('--dx', (Math.random() - .5) * 24 + 'px');
+    f.style.setProperty('--dy', -(30 + Math.random() * 70 * (.4 + heatV)) + 'px');
+    f.style.setProperty('--d', .9 + Math.random() * .8 + 's');
+    f.style.setProperty('--o', (.45 + heatV * .5).toFixed(2));
+    box.append(f); setTimeout(() => f.remove(), 1900);
+  }
+  if (Math.random() < heatV) for (let k = 0, m = 1 + Math.floor(heatV * 3 * Math.random()); k < m; k++) {
+    const t = document.createElement('span'); t.className = 'tw';
+    const sd = Math.random(), d = Math.random() * 46;
+    const x = sd < .3 ? d : sd < .6 ? W - d : Math.random() * W;
+    const y = sd < .6 ? Math.random() * H : sd < .9 ? H - d : d;
+    t.style.left = x + 'px'; t.style.top = y + 'px';
+    t.style.setProperty('--z', 2 + Math.random() * 3 + 'px');
+    t.style.setProperty('--d', .5 + Math.random() * .6 + 's');
+    box.append(t); setTimeout(() => t.remove(), 1200);
   }
 }, 140);
 function burst(el, n = 14){
@@ -443,7 +560,7 @@ for (const x of ALL) {
   x.addEventListener('ended', e => {
     if (e.target !== V()) return;
     if (mode === 'transition') { idles.length ? nextIdle() : playIdle(); return; }   // fin de transition → attente
-    if (mode === 'element') addLoyalty();          // élément regardé jusqu'au bout → +1 fidélité
+    if (mode === 'element') addLoyalty(e.target.duration || 0);   // vidéo regardée jusqu'au bout → points selon sa durée
     if (loopOn) { e.target.currentTime = 0; e.target.play().catch(() => {}); return; }  // bouton boucle : rejoue la même vidéo
     if (!idles.length) { e.target.currentTime = 0; e.target.play().catch(() => {}); }
     else nextIdle();
@@ -499,7 +616,12 @@ function playIdle(){
 function nextIdle(){ idleN = nextIdleN(); playIdle(); }
 function playElement(i){ mode = 'element'; idx = i; play(url(vname(elements[i]))); ui(); }
 // Changement de personne : toujours retour à l'attente (jamais la vidéo en cours de l'ancienne personne)
-function switchTo(i){ setId(i); idleN = 0; playIdle(); preloadNeighbours(); }
+function switchTo(i){
+  const e = $('edge');
+  e.style.transition = 'none'; e.replaceChildren(); e.style.transform = '';   // effets de l'ancienne personne : effacés d'un coup
+  setId(i); idleN = 0; playIdle(); preloadNeighbours();                    // la lueur prend tout de suite le niveau de la nouvelle personne
+  requestAnimationFrame(() => requestAnimationFrame(() => { e.style.transition = ''; }));
+}
 // Précharge la 1re vidéo d'attente des personnes suivante et précédente (swipe instantané dans les deux sens)
 function firstSrc(pid){
   const p = per.get(pid);
@@ -508,16 +630,25 @@ function firstSrc(pid){
   return t.replace(/\{\{\s*(id|element)\s*\}\}/g, (_, k) => seg(k === 'id' ? pid : name));
 }
 function preloadNeighbours(){
+  pickRandom();
   if (ids.length < 2) return;
   [1, -1].forEach((d, k) => {
-    const el = pre[k], src = firstSrc(neighbour(d));
+    const el = pre[k], src = firstSrc(targetFor(d));
     if (!src || (el.dataset.src === src && !el.error)) return;
     el.classList.remove('pv'); el.pause();
     el.dataset.src = src; el.muted = true; el.src = src; el.load();
   });
 }
-const neighbour = d => ids[(ids.indexOf(id) + d + ids.length) % ids.length];
-// Bouton variante : bascule et relance la vidéo en cours à la même position si elle est concernée
+// Personnes parmi lesquelles on navigue : celles du filtre couleur actif (si la personne affichée en fait partie), sinon toutes
+const colors = new Map();      // id → [couleurs] (propriété "color" de cams.js, texte ou liste)
+let colorFilter = '';
+const inFilter = i => !colorFilter || (colors.get(i) || []).includes(colorFilter);
+const pool = () => { const L = ids.filter(inFilter); return L.length > 1 && L.includes(id) ? L : ids; };
+const neighbour = d => { const L = pool(); return L[(L.indexOf(id) + d + L.length) % L.length]; };
+// Swipe à gauche → personne suivante ; swipe à droite → personne au hasard (tirée d'avance pour pouvoir la précharger)
+let randTarget = '';
+function pickRandom(){ const L = pool().filter(x => x !== id); randTarget = L.length ? L[Math.floor(Math.random() * L.length)] : id; }
+const targetFor = d => d > 0 ? neighbour(1) : randTarget;
 // Bouton special : bascule le mode.
 // - Si une vidéo de transition est configurée ("specialOn" / "specialOff"), elle est jouée, puis retour à l'attente.
 // - Sinon, la vidéo en cours passe à sa version special (ou normale) à la même position, si elle en a une.
@@ -577,7 +708,7 @@ syncToggle();
 const stage = $('stage');
 let drag = null;
 function setPeek(d){                           // carte de la personne qui arrive, visible sous la vidéo pendant le glissé
-  const i = neighbour(d);
+  const i = targetFor(d);
   if ($('peek').dataset.id === i) return;
   $('peek').dataset.id = i;
   th($('pkTh'), i);
@@ -604,12 +735,12 @@ stage.addEventListener('pointermove', e => {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   if (!drag.on) {
     if (Math.abs(dx) < 10 || Math.abs(dx) < Math.abs(dy)) return;
-    drag.on = true; stage.classList.add('dragging'); $('peek').hidden = false;
+    drag.on = true; stage.classList.add('dragging'); $('peek').hidden = false; $('edge').style.transition = 'none';
   }
   drag.dx = dx;
   const d = dx < 0 ? 1 : -1;
   setPeek(d); showPreview(d);
-  V().style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;
+  V().style.transform = $('edge').style.transform = `translateX(${dx}px) rotate(${dx / 22}deg)`;   // le feu et les emojis suivent la vidéo
   $('peek').style.opacity = Math.min(1, Math.abs(dx) / 140);
   $('peek').style.transform = `scale(${.92 + Math.min(.08, Math.abs(dx) / 2500)})`;
 });
@@ -622,14 +753,15 @@ function endDrag(cancel){
   const w = $('app').clientWidth, v = d.dx / Math.max(1, performance.now() - d.t);
   const go = !cancel && (Math.abs(d.dx) > w * .25 || Math.abs(v) > .6);
   const out = V();
+  $('edge').style.transition = 'transform .26s cubic-bezier(.2,.8,.3,1)';
   if (!go) {                                   // pas assez loin : la vidéo revient en place
-    out.style.transform = '';
+    out.style.transform = $('edge').style.transform = '';
     $('peek').style.opacity = 0;
-    setTimeout(() => { if (!drag) { hidePreview(); $('peek').hidden = true; } }, 280);
+    setTimeout(() => { if (!drag) { hidePreview(); $('peek').hidden = true; $('edge').style.transition = ''; } }, 280);
     return;
   }
-  const s = Math.sign(d.dx), target = neighbour(s < 0 ? 1 : -1);
-  out.style.transform = `translateX(${s * w * 1.4}px) rotate(${s * 18}deg)`;   // la vidéo part sur le côté…
+  const s = Math.sign(d.dx), target = targetFor(s < 0 ? 1 : -1);
+  out.style.transform = $('edge').style.transform = `translateX(${s * w * 1.4}px) rotate(${s * 18}deg)`;   // la vidéo (et ses effets) part sur le côté…
   $('peek').style.opacity = 1; $('peek').style.transform = 'scale(1)';
   setTimeout(() => switchTo(target), 240);     // … et l'aperçu déjà en lecture devient la vidéo principale
 }
@@ -703,12 +835,12 @@ document.addEventListener('keydown', e => {
 }
 
 // ---------- Config ----------
-// Deux sources de vidéos, "cams" et "live" (url, idle, elements). Une seule liste d'ids :
-// un id avec "live": true lit ses vidéos dans la source live, sinon dans cams.
-// Un id peut avoir ses propres "elements" et "idle", qui remplacent ceux de sa source.
+// Trois catégories : "cams", "live" et "roulette" (url, idleUrl, idle, idleName, elements, réglages special).
+// Une seule liste "ids" : "live": true → live, "roulette": true → roulette, sinon cams.
+// Une personne peut redéfinir "elements", "idle" (nombre de vidéos d'attente), "idleName", "specialOn"/"specialOff"…
 const per = new Map();   // id -> { tpl, elements, idles }
-// Nom des vidéos d'attente : "idleName" avec {{n}} (par défaut idle/idle-{{n}}), ou liste explicite dans "idle"
-const idleList = (v, pat = 'idle/idle-{{n}}') => Array.isArray(v) ? clean(v) : Array.from({length: v == null ? 4 : Number(v) || 0}, (_, i) => pat.replace(/\{\{\s*n\s*\}\}/g, i + 1));
+// Noms des vidéos d'attente : "idleName" avec {{n}} répété "idle" fois, ou liste explicite de noms dans "idle"
+const idleList = (v, pat) => Array.isArray(v) ? clean(v) : Array.from({length: v}, (_, i) => pat.replace(/\{\{\s*n\s*\}\}/g, i + 1));
 const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
 
 function parseEls(list){
@@ -726,15 +858,7 @@ function parseConfig(j){
   // Trois catégories : cams (par défaut), live ("live": true) et roulette ("roulette": true, mêmes règles que live)
   const srcs = {};
   for (const k of ['cams', 'live', 'roulette']) if (j[k]) srcs[k] = j[k];
-  // Compatibilité : ancien format "collections" (nommées cams / live) ou url à la racine
-  const raw = [];
-  for (const c of (Array.isArray(j.collections) ? j.collections : [])) {
-    const k = String(c.name || '').trim().toLowerCase();
-    if (k && !srcs[k]) srcs[k] = c;
-    for (const x of (Array.isArray(c.ids) ? c.ids : [])) raw.push(typeof x === 'object' ? {...x, live: x.live ?? k === 'live'} : {id: x, live: k === 'live'});
-  }
-  if (!srcs.cams && j.url) srcs.cams = {url: j.url, idle: j.idle, elements: j.elements};
-  raw.unshift(...(Array.isArray(j.ids) ? j.ids : []));
+  const raw = Array.isArray(j.ids) ? j.ids : [];
 
   for (const [k, v] of Object.entries(j.labels || {})) labels.set(k, String(v));
   for (const x of raw) {
@@ -754,19 +878,23 @@ function parseConfig(j){
     const els = E.names;
     if (!els.length) throw new Error(`no "elements" list for id ${i} (neither its own nor "${srcName}"'s)`);
     // Nom par défaut des vidéos d'attente : idle_{{n}} pour live et roulette (pas de dossier idle), idle/idle-{{n}} pour cams
-    const idl = idleList(o.idle ?? s.idle, String(o.idleName ?? s.idleName ?? (liveLike ? 'idle_{{n}}' : 'idle/idle-{{n}}')));
+    // "idle" : nombre de vidéos d'attente de la personne (sinon celui de sa catégorie, sinon 4), ou liste de noms
+    const idleSpec = o.idle ?? s.idle;
+    const idleCount = Array.isArray(idleSpec) ? idleSpec : (Number.isFinite(+idleSpec) && idleSpec !== '' && idleSpec != null ? Math.max(0, Math.floor(+idleSpec)) : 4);
+    const idl = idleList(idleCount, String(o.idleName ?? s.idleName ?? (liveLike ? 'idle_{{n}}' : 'idle/idle-{{n}}')));
     // "idleUrl" accepte {{element}} (nom donné par "idleName") ou directement {{n}} (ex. …/{{id}}/idle_{{n}}.mp4)
     let iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
     if (iu && !/\{\{\s*element\s*\}\}/.test(iu) && /\{\{\s*n\s*\}\}/.test(iu)) {
       const cut = iu.lastIndexOf('/');
       const pat = iu.slice(cut + 1).replace(/\.mp4$/i, '');          // idle_{{n}}
       iu = iu.slice(0, cut + 1) + '{{element}}.mp4';
-      if (!Array.isArray(o.idle ?? s.idle)) idl.splice(0, idl.length, ...idleList(o.idle ?? s.idle, pat));
+      if (!Array.isArray(idleSpec)) idl.splice(0, idl.length, ...idleList(idleCount, pat));
     }
     if (o.label) labels.set(i, String(o.label));
+    colors.set(i, (Array.isArray(o.color) ? o.color : o.color != null ? [o.color] : []).map(c => String(c).trim().toLowerCase()).filter(Boolean));
     ids.push(i);
-    // Version « special » : bouton ✦ affiché si au moins une vidéo de la personne en a une.
-        // Les vidéos d'attente ont aussi leur version special (désactivable avec "idleSpecial": false)
+    // Mode special : bouton flamme affiché si au moins une vidéo de la personne a "special": true.
+    // Les vidéos d'attente ont aussi leur version special (désactivable avec "idleSpecial": false)
     const only = new Set(E.special);
     if (only.size && (o.idleSpecial ?? s.idleSpecial ?? true)) for (const n of idl) only.add(n);
     // Suffixe commun à tout le site ("special.suffix") ; séparateur propre à la source ("specialSeparator" : - ou _)
@@ -786,6 +914,20 @@ function parseConfig(j){
 }
 function buildMenu(){
   $('menu').textContent = '';
+  // Filtres par couleur (affichés seulement si au moins une personne a "color")
+  const all = [...new Set([...colors.values()].flat())];
+  if (all.length) {
+    const f = document.createElement('div'); f.className = 'filt'; f.setAttribute('role', 'group'); f.setAttribute('aria-label', 'Filter by color');
+    for (const c of ['', ...all]) {
+      const t = document.createElement('button');
+      t.className = 'fc'; t.dataset.c = c; t.setAttribute('aria-pressed', c === colorFilter);
+      if (c && CSS.supports('color', c)) { const dot = document.createElement('i'); dot.style.background = c; t.append(dot); }
+      t.append(c ? c[0].toUpperCase() + c.slice(1) : 'All');
+      t.onclick = e => { e.stopPropagation(); colorFilter = c; applyFilter(); };
+      f.append(t);
+    }
+    $('menu').append(f);
+  }
   for (const i of ids) {
     const b = document.createElement('button');
     b.dataset.id = i; b.setAttribute('role', 'option');
@@ -799,6 +941,12 @@ function buildMenu(){
     b.onclick = () => { openMenu(false); switchTo(i); };
     $('menu').append(b);
   }
+  applyFilter();
+}
+function applyFilter(){
+  for (const t of $('menu').querySelectorAll('.fc')) t.setAttribute('aria-pressed', t.dataset.c === colorFilter);
+  for (const b of $('menu').querySelectorAll('button[data-id]')) b.hidden = !inFilter(b.dataset.id);
+  if (id) preloadNeighbours();             // le swipe suit le filtre : on recharge les voisins
 }
 
 // ---------- Démarrage ----------
@@ -806,7 +954,9 @@ try {
   const j = window.CAMS;
   if (!j) throw new Error('cams.js not found or invalid (it must start with "window.CAMS =" and sit in the same folder)');
   thumb = String(j.thumb || '').trim();
-  LOY_GOAL = Math.max(1, Number(j.loyaltyGoal) || 10);   // nombre de vidéos pour remplir la barre
+  LOY_GOAL = Math.max(1, Number(j.loyaltyGoal) || 100);       // points pour remplir la barre
+  LOY_RATE = Math.max(0.01, Number(j.loyaltyPerSecond) || 2);   // points gagnés par seconde de vidéo regardée jusqu'au bout
+  if (Array.isArray(j.loyaltyEmojis) && j.loyaltyEmojis.length) EMOJIS = j.loyaltyEmojis.map(String);
   parseConfig(j);
   buildMenu();
   // Départ : id de l'adresse (#id) si présent, sinon le premier ; toujours en attente (idle)
