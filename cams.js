@@ -3,7 +3,9 @@ window.CAMS = {
   "special": { "suffix": "naked", "label": "Naked" },
   "loyaltyGoal": 100,
   "loyaltyPerSecond": 0.5,
-  "loyaltyEmojis": ["🔥", "💖", "😍", "🍆", "💋", "🥵", "💦", "slutt", "let me cum"],
+  "loyaltyIdleRatio": 0.25,
+  "loyaltyEmojis": ["🔥", "🍑", "😍", "🍆", "💋", "🥵", "💦", "slutt"],
+  "unlock": ["tl", "br", "tr", "bl"],
 
   "ids": [
     { "id": "472408", "label": "Amelia", idle: 4, "color": "black" },
