@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
 <title>Cams</title>
 <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex">
 <style>
@@ -251,7 +254,7 @@ button:focus-visible{outline:2px solid rgba(255,255,255,.8);outline-offset:2px}
   <div class="ctrl">
     <button id="toggle"><span id="tgIco"></span><span id="tgLab">Stop</span></button>
     <button id="speed" aria-label="Playback speed" title="Playback speed">x1</button>
-    <button id="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle: a random video at the end of each video"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="M15 15l6 6"/><path d="M4 4l5 5"/></svg></button>
+    <button id="shuffle" aria-pressed="false" aria-label="Shuffle" title="Shuffle: a random video at the end of each video"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="8.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><circle cx="8.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor" stroke="none"/></svg></button>
   </div>
 </div>
 </div>
@@ -282,8 +285,11 @@ function showLoyalty(anim){
 }
 // TEST : bouton temporaire → fidélité à 100 % (ou retour à 0 % si déjà pleine)
 $('testLoy').onclick = () => { loyalty.set(id, heat() >= 1 ? 0 : LOY_GOAL); showLoyalty(true); };
-// sec : durée regardée ; ratio : 1 pour une pastille, LOY_IDLE pour une vidéo d'attente
-function addLoyalty(sec, ratio = 1){ loyalty.set(id, Math.min(LOY_GOAL, (loyalty.get(id) || 0) + Math.max(.5, sec) * LOY_RATE * ratio)); showLoyalty(true); }
+// sec : temps de vidéo regardé ; ratio : 1 pour une pastille, LOY_IDLE pour une vidéo d'attente
+function addLoyalty(sec, ratio = 1){
+  if (!(sec > 0) || !ratio || heat() >= 1) return;
+  loyalty.set(id, Math.min(LOY_GOAL, (loyalty.get(id) || 0) + sec * LOY_RATE * ratio)); showLoyalty(true);
+}
 let loopOn = false;                       // bouton boucle : la vidéo en cours se rejoue au lieu d'enchaîner
 let variantOn = false, variant = null;   // mode special (bouton flamme) et réglages special de la personne
 let mode = 'idle';   // 'idle' : vidéos d'attente enchaînées | 'element' : une pastille jouée une fois | 'transition' : vidéo de bascule special
@@ -580,7 +586,7 @@ function play(src, at = 0){
 }
 function swapTo(n){
   const old = V();
-  cur = vids.indexOf(n);
+  cur = vids.indexOf(n); lastT = null;
   n.classList.remove('pv'); n.classList.add('on'); old.classList.remove('on');
   old.pause();
   // l'ancienne vidéo (éventuellement partie sur le côté après un swipe) reprend sa place, cachée
@@ -591,12 +597,18 @@ function swapTo(n){
   const u = idles.length ? iurl(vname(idles[nextIdleN()])) : '';
   if (u && old.dataset.src !== u) { old.dataset.src = u; old.src = u; old.load(); }
 }
+// Fidélité au fil de la lecture : chaque seconde réellement regardée rapporte des points (pastille ×1, attente ×LOY_IDLE)
+let lastT = null;
+for (const x of ALL) x.addEventListener('timeupdate', () => {
+  if (x !== V() || x.dataset.src !== pending || locked) { if (x === V()) lastT = null; return; }
+  const t = x.currentTime;
+  if (lastT != null && t > lastT && t - lastT < 1.5) addLoyalty(t - lastT, mode === 'element' ? 1 : mode === 'idle' ? LOY_IDLE : 0);
+  lastT = t;                                   // retour au début (boucle) ou saut : on repart de là, sans points
+});
 for (const x of ALL) {
   x.addEventListener('ended', e => {
     if (e.target !== V()) return;
     if (mode === 'transition') { idles.length ? nextIdle() : playIdle(); return; }   // fin de transition → attente
-    if (mode === 'idle' && e.target.dataset.src === pending) addLoyalty(e.target.duration || 0, LOY_IDLE);   // vidéo d'attente regardée jusqu'au bout → une fraction des points
-    if (mode === 'element' && e.target.dataset.src === pending) addLoyalty(e.target.duration || 0);   // pastille regardée jusqu'au bout → points selon sa durée (pas l'attente encore affichée si la pastille n'a pas chargé)
     if (loopOn) { e.target.currentTime = 0; e.target.play().catch(() => {}); return; }  // bouton boucle : rejoue la même vidéo
     if (shuffleOn) { playRandom(); return; }                                              // bouton aléatoire : une autre vidéo au hasard
     if (!idles.length) { e.target.currentTime = 0; e.target.play().catch(() => {}); }
@@ -653,7 +665,11 @@ function playIdle(){
 function nextIdle(){ idleN = nextIdleN(); playIdle(); }
 function playElement(i){ mode = 'element'; idx = i; play(url(vname(elements[i]))); ui(); }
 // Changement de personne : toujours retour à l'attente (jamais la vidéo en cours de l'ancienne personne)
-function switchTo(i){
+// Historique des personnes vues : le swipe vers la gauche y revient
+const hist = [];
+function switchTo(i, back = false){
+  if (back) { if (hist[hist.length - 1] === i) hist.pop(); }
+  else if (id && id !== i) { hist.push(id); if (hist.length > 50) hist.shift(); }
   const e = $('edge');
   e.style.transition = 'none'; e.replaceChildren(); e.style.transform = '';   // effets de l'ancienne personne : effacés d'un coup
   setId(i); idleN = 0; playIdle(); preloadNeighbours();                    // la lueur prend tout de suite le niveau de la nouvelle personne
@@ -677,10 +693,12 @@ function preloadNeighbours(){
   });
 }
 const neighbour = d => ids[(ids.indexOf(id) + d + ids.length) % ids.length];
-// Swipe à gauche → personne suivante ; swipe à droite → personne au hasard (tirée d'avance pour pouvoir la précharger)
+// Swipe à gauche (d > 0) → personne d'avant (historique, sinon la précédente de la liste) ;
+// swipe à droite (d < 0) → personne au hasard, tirée d'avance pour pouvoir la précharger
 let randTarget = '';
-function pickRandom(){ const L = ids.filter(x => x !== id); randTarget = L.length ? L[Math.floor(Math.random() * L.length)] : id; }
-const targetFor = d => d > 0 ? neighbour(1) : randTarget;
+const backTarget = () => hist.length ? hist[hist.length - 1] : neighbour(-1);
+function pickRandom(){ const L = ids.filter(x => x !== id && x !== backTarget()); const M = L.length ? L : ids.filter(x => x !== id); randTarget = M.length ? M[Math.floor(Math.random() * M.length)] : id; }
+const targetFor = d => d > 0 ? backTarget() : randTarget;
 // Bouton special : bascule le mode.
 // - Si une vidéo de transition est configurée ("specialOn" / "specialOff"), elle est jouée, puis retour à l'attente.
 // - Sinon, la vidéo en cours passe à sa version special (ou normale) à la même position, si elle en a une.
@@ -755,6 +773,8 @@ function setPeek(d){                           // carte de la personne qui arriv
 stage.addEventListener('pointerdown', e => {
   if (e.pointerType !== 'mouse' && $('app').classList.contains('idle')) stage.dataset.skip = '1';   // 1er tap : réaffiche le HUD
   if (ids.length < 2) return;
+  // Zone des pastilles et des boutons du bas : réservée à leur défilement, jamais un swipe de personne
+  if (e.clientY > document.querySelector('.bottom').getBoundingClientRect().top - 12) return;
   drag = {x: e.clientX, y: e.clientY, t: performance.now(), on: false, dx: 0};
   try { stage.setPointerCapture(e.pointerId); } catch (_) {}
 });
@@ -801,7 +821,7 @@ function endDrag(cancel){
   const s = Math.sign(d.dx), target = targetFor(s < 0 ? 1 : -1);
   out.style.transform = $('edge').style.transform = `translateX(${s * w * 1.4}px) rotate(${s * 18}deg)`;   // la vidéo (et ses effets) part sur le côté…
   $('peek').style.opacity = 1; $('peek').style.transform = 'scale(1)';
-  setTimeout(() => switchTo(target), 240);     // … et l'aperçu déjà en lecture devient la vidéo principale
+  setTimeout(() => switchTo(target, s < 0), 240);   // … et l'aperçu déjà en lecture devient la vidéo principale (gauche = retour en arrière)
 }
 stage.addEventListener('pointerup', () => endDrag(false));
 stage.addEventListener('pointercancel', () => endDrag(true));
