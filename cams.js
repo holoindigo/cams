@@ -51,6 +51,46 @@ window.CAMS = {
         "level_9_fuck"
       ]
     },
+    {
+      "id": "472831",
+      "label": "Lilith",
+      "idle": 4,
+      "color": "black",
+      "live": true,
+      "specialOn": "level_3_undress_bra",
+      "specialOff": "level_3_putting_on_bra",    
+      "elements": [
+        { "name": "level_1_teasing", "special": true },
+        { "name": "level_2_on_all_fours", "special": true },
+        "level_4_dance",
+        "level_5_masturbation",
+        "level_6_spanking",
+        "level_7_handcuffs",
+        "level_8_blowjob",
+        "level_9_doggy_style",
+        "level_10_missionary"
+      ]
+    },
+    {
+      "id": "472830",
+      "label": "Brooke",
+      "idle": 4,
+      "color": "black",
+      "live": true,
+      "specialOn": "level_4_undress_bra",
+      "specialOff": "level_4_putting_on_bra",    
+      "elements": [
+        { "name": "level_1_air_kiss", "special": true },
+        { "name": "level_2_ahegao", "special": true },
+        { "name": "level_3_feet_tease", "special": true },
+        "level_5_dildo",
+        "level_6_finger_sucking",
+        "level_7_breast_massage",
+        "level_8_pov_breast_play",
+        "level_9_pov_missionary",
+        "level_10_pov_finish",
+      ]
+    },
     { "id": "472069", "label": "Clara", "roulette": true, "idle": 2, "color": "blond" },
     { "id": "472070", "label": "Mistral", "roulette": true, "idle": 2, "color": "blond" },
     { "id": "472071", "label": "Ruby", "roulette": true, "idle": 2, "color": "blond"  },
