@@ -13,7 +13,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-app
 header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#101116ee;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 header h1{font-size:17px;margin:0 12px 0 0}
 #status{color:var(--mute);font-size:12px;flex:1 1 200px}
-.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
 @media(max-width:1000px){.wrap{grid-template-columns:1fr}}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
@@ -39,20 +39,22 @@ button.del{color:var(--ko)}
 .addrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .addrow input{flex:1 1 180px}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:middle}
 th{color:var(--mute);font-weight:500;font-size:11px}
 td input,td select{padding:5px 6px}
-td select{min-width:100px}
+td select{min-width:92px}
 td input[data-k=idle]{min-width:56px}td input[data-k=id]{min-width:84px}td input[data-k=label]{min-width:120px}
-.av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2c313b;display:grid;place-items:center;font:700 12px system-ui;color:#c9ced8;box-shadow:0 0 0 2px #ff2d87;overflow:hidden}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2c313b;display:grid;place-items:center;font:700 12px system-ui;color:#c9ced8;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
 .colsel{display:flex;align-items:center;gap:6px}
 .sw{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.4);background:repeating-linear-gradient(45deg,#444 0 3px,#2a2a2a 3px 6px)}
 td.num{width:70px}
 tr.open td{background:#20232b}
 .more{padding:10px;background:#181a20;border-radius:8px}
-.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
-.bulk label{min-width:140px}
+.tabs{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);min-height:38px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs small{font-weight:400;color:var(--mute)}
 .out{position:sticky;top:64px;align-self:start}
 .out pre{margin:0;max-height:calc(100vh - 150px);overflow:auto;background:#0f1014;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre}
 .warn{font-size:12px;color:#ffcf6b;margin:0 0 8px;padding:0 0 0 16px}
@@ -64,41 +66,28 @@ tr.open td{background:#20232b}
 <header>
   <h1>Éditeur cams.js</h1>
   <span id="status">Chargement…</span>
-  <button id="pasteBtn">Coller un cams.js</button>
-  <button id="open">Ouvrir un cams.js…</button>
-  <button id="save" class="primary">Enregistrer</button>
-  <button id="download">Télécharger</button>
-  <button id="copy">Copier le fichier</button>
+  <button id="copy" class="primary">Copier le fichier</button>
 </header>
 
 <div class="wrap">
   <div>
-    <section id="pasteBox" hidden>
-      <h2>Coller un cams.js <small>tout le contenu, ou seulement l'objet { … }</small></h2>
-      <textarea id="pasteIn" rows="8" placeholder="window.CAMS = { … };"></textarea>
-      <div class="addrow" style="margin-top:8px">
-        <button class="primary" id="pasteLoad">Charger</button>
-        <button id="pasteClip">Coller depuis le presse-papiers et charger</button>
-        <button id="pasteClose">Fermer</button>
-        <span class="muted" id="pasteMsg"></span>
-      </div>
-    </section>
-    <section>
-      <h2>Réglages généraux</h2>
-      <div class="grid" id="general"></div>
-    </section>
-    <section>
-      <h2>Catégories <small>cams, live, roulette</small></h2>
-      <div id="cats"></div>
-    </section>
-    <section>
-      <h2>Personnes <small id="pcount"></small></h2>
-      <div class="bulk" id="bulk"></div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="people" aria-selected="true">Personnes <small id="pcount"></small></button>
+      <button role="tab" data-tab="general" aria-selected="false">Réglages généraux</button>
+      <button role="tab" data-tab="cats" aria-selected="false">Catégories</button>
+    </nav>
+    <section data-panel="people">
       <div class="addrow" style="margin-bottom:8px">
         <input id="search" placeholder="Rechercher (id, nom, couleur…)">
         <button id="addP">+ Ajouter une personne</button>
       </div>
       <div style="overflow:auto"><table id="people"></table></div>
+    </section>
+    <section data-panel="general" hidden>
+      <div class="grid" id="general"></div>
+    </section>
+    <section data-panel="cats" hidden>
+      <div id="cats"></div>
     </section>
   </div>
   <div class="out">
@@ -116,22 +105,14 @@ tr.open td{background:#20232b}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const CATS = ['cams', 'live', 'roulette'];
-let C = {}, fileHandle = null;
+let C = {};
 const opened = new Set();          // personnes dépliées
-const sel = new Set();             // personnes cochées (actions groupées)
 
 // ---------- Lecture d'un cams.js (window.CAMS = {...};) ----------
-function parseCams(text){
-  const w = {};
-  if (/^\s*\{/.test(text)) text = 'window.CAMS = ' + text;   // seulement l'objet collé, sans « window.CAMS = »
-  new Function('window', text)(w);            // ton propre fichier de config, exécuté pour lire window.CAMS
-  if (!w.CAMS) throw new Error('window.CAMS introuvable dans ce fichier');
-  return w.CAMS;
-}
 function load(cfg, from){
   C = JSON.parse(JSON.stringify(cfg || {}));
   C.ids = (Array.isArray(C.ids) ? C.ids : []).map(x => typeof x === 'object' && x ? {...x, id: String(x.id ?? '')} : {id: String(x)});
-  opened.clear(); sel.clear();
+  opened.clear();
   $('status').textContent = from;
   renderAll();
 }
@@ -204,16 +185,6 @@ function renderCats(){
       <div class="muted" style="margin-top:8px">Vidéos communes (pastilles)</div>${elsHtml('cat:' + k, c.elements)}</div>`;
   }).join('');
 }
-function renderBulk(){
-  $('bulk').innerHTML = `<strong style="width:100%;font-size:12px">Actions groupées <span class="muted" id="selc">${sel.size} sélectionnée(s)</span>
-      <button class="mini" data-act="selall">Tout (filtré)</button> <button class="mini" data-act="selnone">Aucune</button></strong>
-    <label>Catégorie<select id="bCat"><option value="">—</option>${CATS.map(k => `<option>${k}</option>`).join('')}</select></label>
-    <label>idle<input id="bIdle" placeholder="ex. 3"></label>
-    <label>Couleur${colorSelect('id="bColor"', '')}</label>
-    <label>Ajouter des vidéos<input id="bEls" placeholder="liste ou JSON"></label>
-    <button class="primary" data-act="bulk">Appliquer aux sélectionnées</button>
-    <button class="del" data-act="bulkdel">Supprimer les sélectionnées</button>`;
-}
 // Couleurs déjà utilisées dans la config (pour le menu déroulant)
 const allColors = () => [...new Set(C.ids.flatMap(p => Array.isArray(p.color) ? [p.color.join(', '), ...p.color] : p.color ? [p.color] : []))].sort();
 const swatch = v => { const c = String(v || '').split(',')[0].trim(); return `<span class="sw" ${c && CSS.supports('color', c) ? `style="background:${esc(c)}"` : ''}></span>`; };
@@ -229,26 +200,24 @@ function avatar(p){
 function matches(p, q){ return !q || [p.id, p.label, colorStr(p.color), catOf(p)].join(' ').toLowerCase().includes(q); }
 function renderPeople(){
   const q = $('search').value.trim().toLowerCase();
-  $('pcount').textContent = `${C.ids.length} au total`;
-  $('people').innerHTML = `<thead><tr><th></th><th></th><th>id</th><th>Nom</th><th>Catégorie</th><th>idle</th><th>Couleur</th><th>Vidéos</th><th></th></tr></thead><tbody>` +
+  $('pcount').textContent = C.ids.length;
+  $('people').innerHTML = `<thead><tr><th></th><th>id</th><th>Nom</th><th>Catégorie</th><th>idle</th><th>Couleur</th><th>Vidéos</th><th></th></tr></thead><tbody>` +
     C.ids.map((p, i) => {
       if (!matches(p, q)) return '';
       const own = Array.isArray(p.elements) ? p.elements.length : 0, catEls = (C[catOf(p)]?.elements || []).length;
       const row = `<tr class="${opened.has(i) ? 'open' : ''}">
-        <td><input type="checkbox" data-sel="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Sélectionner"></td>
         <td>${avatar(p)}</td>
         <td><input data-p="${i}" data-k="id" value="${esc(p.id)}"></td>
         <td><input data-p="${i}" data-k="label" value="${esc(p.label ?? '')}"></td>
         <td><select data-p="${i}" data-k="cat">${CATS.map(k => `<option ${catOf(p) === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
         <td class="num"><input data-p="${i}" data-k="idle" value="${esc(idleStr(p.idle))}" placeholder="${esc(idleStr(C[catOf(p)]?.idle) || '4')}"></td>
         <td>${colorSelect(`data-p="${i}" data-k="color" aria-label="Couleur"`, colorStr(p.color))}</td>
-        <td class="muted">${own ? own + ' propre(s)' : catEls + ' (catégorie)'}</td>
-        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button>
-          <button class="mini" data-act="dup" data-i="${i}" title="Dupliquer">⧉</button><button class="mini del" data-act="delp" data-i="${i}" title="Supprimer">✕</button></td></tr>`;
+        <td class="muted">${own || catEls}</td>
+        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button> <button class="mini del" data-act="delp" data-i="${i}" title="Supprimer">✕</button></td></tr>`;
       if (!opened.has(i)) return row;
       const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
       const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
-      return row + `<tr class="open"><td></td><td colspan="8"><div class="more">
+      return row + `<tr class="open"><td colspan="8"><div class="more">
         <div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', '')}${f('Transition OFF', 'specialOff', '')}
         ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (special: false = jamais)', 'special')}</div>
         <div class="muted" style="margin-top:8px">Vidéos propres à cette personne (remplacent celles de la catégorie si la liste n'est pas vide)</div>${elsHtml('p:' + i, p.elements)}
@@ -298,7 +267,7 @@ function check(){
   $('warn').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
 }
 function refreshOut(){ $('code').textContent = output(); check(); }
-function renderAll(){ renderGeneral(); renderCats(); renderBulk(); renderPeople(); refreshOut(); }
+function renderAll(){ renderGeneral(); renderCats(); renderPeople(); refreshOut(); }
 
 // ---------- Modifications ----------
 document.addEventListener('input', e => {
@@ -320,19 +289,13 @@ document.addEventListener('input', e => {
     else if (k === 'color') {
       let v = t.value;
       if (v === '__new') { v = (prompt('Nouvelle couleur (nom, #code, ou plusieurs séparées par des virgules) :') || '').trim(); }
-      put(p, k, colorVal(v)); renderPeople(); renderBulk();
+      put(p, k, colorVal(v)); renderPeople();
     }
     else if (d.tri) put(p, k, triVal(t.value));
     else put(p, k, k === 'id' ? t.value.trim() : t.value);
   } else if (t.id === 'search') { renderPeople(); return; }
   else return;
   refreshOut();
-});
-document.addEventListener('change', e => {
-  const t = e.target;
-  if (t.id === 'bColor' && t.value === '__new') { const v = (prompt('Nouvelle couleur pour les personnes sélectionnées :') || '').trim(); if (v) { t.insertAdjacentHTML('afterbegin', `<option selected>${esc(v)}</option>`); t.value = v; } else t.value = ''; t.previousElementSibling.outerHTML = swatch(t.value); return; }
-  if (t.id === 'bColor') { t.previousElementSibling.outerHTML = swatch(t.value); return; }
-  if (t.dataset.sel != null) { t.checked ? sel.add(+t.dataset.sel) : sel.delete(+t.dataset.sel); $('selc').textContent = sel.size + ' sélectionnée(s)'; }
 });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.add) { e.preventDefault(); e.target.nextElementSibling.click(); } });
 document.addEventListener('click', e => {
@@ -349,66 +312,24 @@ document.addEventListener('click', e => {
   else if (a === 'clear') { if (!confirm('Vider cette liste de vidéos ?')) return; const [k, key] = path.split(':'); delete (k === 'cat' ? C[key] : C.ids[+key]).elements; }
   else if (a === 'addcat') C[b.dataset.k] = {url: '', idle: 3, elements: []};
   else if (a === 'toggle') { opened.has(i) ? opened.delete(i) : opened.add(i); renderPeople(); return; }
-  else if (a === 'dup') { C.ids.splice(i + 1, 0, JSON.parse(JSON.stringify({...C.ids[i], id: C.ids[i].id + '_copie'}))); opened.clear(); sel.clear(); }
-  else if (a === 'delp') { if (!confirm(`Supprimer ${C.ids[i].label || C.ids[i].id} ?`)) return; C.ids.splice(i, 1); opened.clear(); sel.clear(); }
+  else if (a === 'delp') { if (!confirm(`Supprimer ${C.ids[i].label || C.ids[i].id} ?`)) return; C.ids.splice(i, 1); opened.clear(); }
   else if (a === 'copycat') C.ids[i].elements = JSON.parse(JSON.stringify(C[catOf(C.ids[i])]?.elements || []));
-  else if (a === 'selall') { const q = $('search').value.trim().toLowerCase(); C.ids.forEach((p, j) => matches(p, q) && sel.add(j)); renderBulk(); renderPeople(); return; }
-  else if (a === 'selnone') { sel.clear(); renderBulk(); renderPeople(); return; }
-  else if (a === 'bulk') {
-    if (!sel.size) return alert('Coche d\'abord des personnes.');
-    const cat = $('bCat').value, idle = $('bIdle').value, color = $('bColor').value === '__new' ? '' : $('bColor').value, els = pasteList($('bEls').value);
-    for (const j of sel) {
-      const p = C.ids[j];
-      if (cat) setCat(p, cat);
-      if (idle.trim()) put(p, 'idle', idleVal(idle));
-      if (color.trim()) put(p, 'color', colorVal(color));
-      if (els.length) { const L = Array.isArray(p.elements) ? p.elements : (p.elements = []), have = new Set(L.map(elName)); for (const n of els) if (!have.has(n)) L.push(n); }
-    }
-  }
-  else if (a === 'bulkdel') { if (!sel.size || !confirm(`Supprimer ${sel.size} personne(s) ?`)) return; C.ids = C.ids.filter((_, j) => !sel.has(j)); sel.clear(); opened.clear(); }
   else return;
   renderAll();
 });
-// ---------- Coller un cams.js (sans ouvrir de fichier) ----------
-const pasteLoad = text => {
-  try { load(parseCams(text), 'Chargé depuis le texte collé — « Copier le fichier » pour récupérer la nouvelle version'); fileHandle = null; $('pasteBox').hidden = true; $('pasteIn').value = ''; $('pasteMsg').textContent = ''; }
-  catch (er) { $('pasteMsg').textContent = 'Impossible de lire ce texte : ' + er.message; }
-};
-$('pasteBtn').onclick = () => { $('pasteBox').hidden = false; $('pasteIn').focus(); scrollTo({top: 0}); };
-$('pasteClose').onclick = () => { $('pasteBox').hidden = true; };
-$('pasteLoad').onclick = () => pasteLoad($('pasteIn').value);
-$('pasteClip').onclick = () => navigator.clipboard.readText().then(pasteLoad, () => { $('pasteMsg').textContent = 'Le navigateur refuse la lecture du presse-papiers : colle dans la zone (Ctrl+V) puis « Charger ».'; });
+document.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
+  document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
+  document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
+});
 $('addP').onclick = () => { C.ids.push({id: '', label: ''}); opened.add(C.ids.length - 1); $('search').value = ''; renderAll(); };
 
-// ---------- Fichier : copier, télécharger, ouvrir / enregistrer ----------
+// ---------- Copier le fichier généré ----------
 const blink = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => btn.textContent = o, 1400); };
 $('copy').onclick = () => navigator.clipboard.writeText(output()).then(() => blink($('copy'), 'Copié ✓'), () => alert('Copie refusée par le navigateur : sélectionne le texte à droite.'));
-$('download').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([output()], {type: 'text/javascript'})); a.download = 'cams.js'; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-};
-const fsOK = 'showOpenFilePicker' in window;
-$('open').onclick = async () => {
-  if (!fsOK) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.js'; i.onchange = async () => { try { load(parseCams(await i.files[0].text()), 'Ouvert : ' + i.files[0].name + ' (enregistrement par téléchargement)'); } catch (er) { alert(er.message); } }; i.click(); return; }
-  try {
-    [fileHandle] = await showOpenFilePicker({types: [{description: 'cams.js', accept: {'text/javascript': ['.js']}}]});
-    load(parseCams(await (await fileHandle.getFile()).text()), 'Ouvert : ' + fileHandle.name + ' — « Enregistrer » écrit directement dans ce fichier');
-  } catch (er) { if (er.name !== 'AbortError') alert(er.message); }
-};
-$('save').onclick = async () => {
-  try {
-    if (!fileHandle && 'showSaveFilePicker' in window) fileHandle = await showSaveFilePicker({suggestedName: 'cams.js', types: [{description: 'cams.js', accept: {'text/javascript': ['.js']}}]});
-    if (!fileHandle) return $('download').click();
-    const w = await fileHandle.createWritable(); await w.write(output()); await w.close();
-    blink($('save'), 'Enregistré ✓'); $('status').textContent = 'Enregistré dans ' + fileHandle.name + ' à ' + new Date().toLocaleTimeString();
-  } catch (er) { if (er.name !== 'AbortError') alert('Enregistrement impossible : ' + er.message); }
-};
-if (!fsOK) $('save').title = 'Ce navigateur ne peut pas écrire dans un fichier : le bouton télécharge cams.js';
 
 // ---------- Démarrage : le cams.js posé à côté de la page ----------
-if (window.CAMS) load(window.CAMS, 'Chargé depuis cams.js (à côté de la page). Pour enregistrer directement dedans : « Ouvrir un cams.js… ».');
-else load({ids: [], cams: {url: '', idle: 4, elements: []}}, 'cams.js introuvable : config vide. Utilise « Ouvrir un cams.js… ».');
+if (window.CAMS) load(window.CAMS, 'Chargé depuis cams.js — « Copier le fichier » puis colle le résultat dans ton cams.js.');
+else load({ids: [], cams: {url: '', idle: 4, elements: []}}, 'cams.js introuvable : place editor.html dans le même dossier que cams.js.');
 }
 </script>
 </body>
