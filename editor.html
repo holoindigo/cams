@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Éditeur cams.js</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+/* Éditeur de cams.js : formulaires à gauche, fichier régénéré en direct à droite */
+:root{color-scheme:dark;--bg:#14151a;--card:#1c1e25;--line:#2d3039;--ink:#e9ebf0;--mute:#9298a5;--acc:#ff2d87;--ok:#3ecf8e;--ko:#ff5d6c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#101116ee;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
+header h1{font-size:17px;margin:0 12px 0 0}
+#status{color:var(--mute);font-size:12px;flex:1 1 200px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.8fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
+@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
+h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+h2 small{color:var(--mute);font-weight:400}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+label{display:grid;gap:3px;font-size:11px;color:var(--mute)}
+input,select,textarea{font:13px ui-monospace,Menlo,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:7px 8px;width:100%}
+textarea{resize:vertical;min-height:60px}
+input[type=checkbox]{width:auto}
+button{font:600 13px system-ui,sans-serif;min-height:34px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:#262933;color:var(--ink);cursor:pointer}
+button:hover{background:#30343f}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff}
+button.mini{min-height:26px;padding:0 8px;font-size:12px}
+button.del{color:var(--ko)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.cat{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
+.cat h3{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center}
+.els{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.el{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font:12px ui-monospace,Menlo,monospace;background:var(--bg)}
+.el.sp{border-color:rgba(255,150,60,.7);color:#ffb37a}
+.el label{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:inherit}
+.el button{min-height:20px;padding:0 6px;border:0;background:transparent;color:var(--mute)}
+.addrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.addrow input{flex:1 1 180px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;vertical-align:top}
+th{color:var(--mute);font-weight:500;font-size:11px}
+td input,td select{padding:5px 6px}
+td select{min-width:100px}
+td input[data-k=idle]{min-width:56px}td input[data-k=id]{min-width:84px}td input[data-k=label]{min-width:120px}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#2c313b;display:grid;place-items:center;font:700 12px system-ui;color:#c9ced8;box-shadow:0 0 0 2px #ff2d87;overflow:hidden}
+.av img{width:100%;height:100%;object-fit:cover}
+.colsel{display:flex;align-items:center;gap:6px}
+.sw{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.4);background:repeating-linear-gradient(45deg,#444 0 3px,#2a2a2a 3px 6px)}
+td.num{width:70px}
+tr.open td{background:#20232b}
+.more{padding:10px;background:#181a20;border-radius:8px}
+.bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:end;padding:10px;border:1px dashed var(--line);border-radius:10px;margin-bottom:10px}
+.bulk label{min-width:140px}
+.out{position:sticky;top:64px;align-self:start}
+.out pre{margin:0;max-height:calc(100vh - 150px);overflow:auto;background:#0f1014;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre}
+.warn{font-size:12px;color:#ffcf6b;margin:0 0 8px;padding:0 0 0 16px}
+.warn:empty{display:none}
+.muted{color:var(--mute);font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Éditeur cams.js</h1>
+  <span id="status">Chargement…</span>
+  <button id="pasteBtn">Coller un cams.js</button>
+  <button id="open">Ouvrir un cams.js…</button>
+  <button id="save" class="primary">Enregistrer</button>
+  <button id="download">Télécharger</button>
+  <button id="copy">Copier le fichier</button>
+</header>
+
+<div class="wrap">
+  <div>
+    <section id="pasteBox" hidden>
+      <h2>Coller un cams.js <small>tout le contenu, ou seulement l'objet { … }</small></h2>
+      <textarea id="pasteIn" rows="8" placeholder="window.CAMS = { … };"></textarea>
+      <div class="addrow" style="margin-top:8px">
+        <button class="primary" id="pasteLoad">Charger</button>
+        <button id="pasteClip">Coller depuis le presse-papiers et charger</button>
+        <button id="pasteClose">Fermer</button>
+        <span class="muted" id="pasteMsg"></span>
+      </div>
+    </section>
+    <section>
+      <h2>Réglages généraux</h2>
+      <div class="grid" id="general"></div>
+    </section>
+    <section>
+      <h2>Catégories <small>cams, live, roulette</small></h2>
+      <div id="cats"></div>
+    </section>
+    <section>
+      <h2>Personnes <small id="pcount"></small></h2>
+      <div class="bulk" id="bulk"></div>
+      <div class="addrow" style="margin-bottom:8px">
+        <input id="search" placeholder="Rechercher (id, nom, couleur…)">
+        <button id="addP">+ Ajouter une personne</button>
+      </div>
+      <div style="overflow:auto"><table id="people"></table></div>
+    </section>
+  </div>
+  <div class="out">
+    <section>
+      <h2>cams.js généré <small>mis à jour en direct</small></h2>
+      <ul class="warn" id="warn"></ul>
+      <pre id="code"></pre>
+    </section>
+  </div>
+</div>
+
+<script src="cams.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+const CATS = ['cams', 'live', 'roulette'];
+let C = {}, fileHandle = null;
+const opened = new Set();          // personnes dépliées
+const sel = new Set();             // personnes cochées (actions groupées)
+
+// ---------- Lecture d'un cams.js (window.CAMS = {...};) ----------
+function parseCams(text){
+  const w = {};
+  if (/^\s*\{/.test(text)) text = 'window.CAMS = ' + text;   // seulement l'objet collé, sans « window.CAMS = »
+  new Function('window', text)(w);            // ton propre fichier de config, exécuté pour lire window.CAMS
+  if (!w.CAMS) throw new Error('window.CAMS introuvable dans ce fichier');
+  return w.CAMS;
+}
+function load(cfg, from){
+  C = JSON.parse(JSON.stringify(cfg || {}));
+  C.ids = (Array.isArray(C.ids) ? C.ids : []).map(x => typeof x === 'object' && x ? {...x, id: String(x.id ?? '')} : {id: String(x)});
+  opened.clear(); sel.clear();
+  $('status').textContent = from;
+  renderAll();
+}
+
+// ---------- Petits utilitaires de champ ----------
+const catOf = p => p.roulette ? 'roulette' : p.live ? 'live' : 'cams';
+const setCat = (p, k) => { delete p.live; delete p.roulette; if (k === 'live') p.live = true; if (k === 'roulette') p.roulette = true; };
+const idleStr = v => Array.isArray(v) ? v.join(', ') : v ?? '';
+const idleVal = s => { s = s.trim(); if (!s) return undefined; if (/^\d+$/.test(s)) return +s; return s.split(/\s*,\s*/).filter(Boolean); };
+const colorStr = v => Array.isArray(v) ? v.join(', ') : v ?? '';
+const colorVal = s => { const a = s.split(/\s*,\s*/).filter(Boolean); return !a.length ? undefined : a.length === 1 ? a[0] : a; };
+const triStr = v => v === true ? 'true' : v === false ? 'false' : '';
+const triVal = s => s === 'true' ? true : s === 'false' ? false : undefined;
+function put(obj, k, v){ if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete obj[k]; else obj[k] = v; }
+const elName = e => typeof e === 'object' && e ? String(e.name ?? e.element ?? '') : String(e);
+const elSp = e => !!(typeof e === 'object' && e && e.special);
+const mkEl = (name, sp) => sp ? {name, special: true} : name;
+// Liste collée : JSON (["a.mp4", …]) ou une par ligne / virgule ; « .mp4 » retiré
+function pasteList(t){
+  let a;
+  try { a = JSON.parse(t); if (!Array.isArray(a)) a = [a]; } catch (_) { a = t.split(/[\s,;]+/); }   // un champ d'une ligne transforme les retours à la ligne en espaces
+  return a.map(x => elName(x).trim().replace(/^["']|["']$/g, '').replace(/\.mp4$/i, '')).filter(Boolean);
+}
+
+// ---------- Éditeur de liste d'éléments (catégorie ou personne) ----------
+function elsHtml(path, list){
+  list = Array.isArray(list) ? list : [];
+  return `<div class="els">${list.map((e, i) => `<span class="el${elSp(e) ? ' sp' : ''}">${esc(elName(e))}
+      <label title="Existe aussi en version special"><input type="checkbox" data-act="sp" data-path="${path}" data-i="${i}" ${elSp(e) ? 'checked' : ''}>special</label>
+      <button data-act="rm" data-path="${path}" data-i="${i}" aria-label="Retirer ${esc(elName(e))}">✕</button></span>`).join('') || '<span class="muted">aucun élément</span>'}</div>
+    <div class="addrow"><input data-add="${path}" placeholder="nom, ou colle une liste (JSON ou une par ligne)">
+      <button class="mini" data-act="add" data-path="${path}">Ajouter</button>
+      ${list.length ? `<button class="mini" data-act="sort" data-path="${path}">Trier A→Z</button><button class="mini del" data-act="clear" data-path="${path}">Vider</button>` : ''}</div>`;
+}
+// path : "cat:live" ou "p:3" (index de personne)
+function listAt(path, create){
+  const [kind, key] = path.split(':');
+  const o = kind === 'cat' ? (C[key] = C[key] || {}) : C.ids[+key];
+  if (!Array.isArray(o.elements)) { if (!create) return null; o.elements = []; }
+  return o.elements;
+}
+
+// ---------- Rendu ----------
+function field(label, key, val, ph = '', type = 'text'){
+  return `<label>${label}<input data-g="${key}" type="${type}" value="${esc(val)}" placeholder="${esc(ph)}"></label>`;
+}
+function renderGeneral(){
+  const sp = C.special || {};
+  $('general').innerHTML =
+    field('Miniatures (thumb)', 'thumb', C.thumb ?? '', 'images/{{id}}.png') +
+    field('Séquence 404 (unlock)', 'unlock', (C.unlock || []).join(', '), 'tl, br, tl, tr, bl') +
+    field('Suffixe special', 'special.suffix', sp.suffix ?? '', 'special') +
+    field('Libellé special', 'special.label', sp.label ?? '', 'Special') +
+    field('Fidélité : objectif (points)', 'loyaltyGoal', C.loyaltyGoal ?? '', '100', 'number') +
+    field('Fidélité : points / seconde', 'loyaltyPerSecond', C.loyaltyPerSecond ?? '', '2', 'number') +
+    field('Fidélité : ratio attente', 'loyaltyIdleRatio', C.loyaltyIdleRatio ?? '', '0.25', 'number') +
+    `<label style="grid-column:1/-1">Emojis / phrases (un par ligne)<textarea data-g="loyaltyEmojis" rows="3">${esc((C.loyaltyEmojis || []).join('\n'))}</textarea></label>`;
+}
+function renderCats(){
+  $('cats').innerHTML = CATS.map(k => {
+    const c = C[k];
+    if (!c) return `<div class="cat"><h3>${k} <button class="mini" data-act="addcat" data-k="${k}">+ Créer cette catégorie</button></h3></div>`;
+    const f = (lab, key, ph) => `<label>${lab}<input data-c="${k}" data-k="${key}" value="${esc(key === 'idle' ? idleStr(c[key]) : c[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
+    const t = (lab, key) => `<label>${lab}<select data-c="${k}" data-k="${key}"><option value="">défaut</option><option value="true" ${c[key] === true ? 'selected' : ''}>oui</option><option value="false" ${c[key] === false ? 'selected' : ''}>non</option></select></label>`;
+    return `<div class="cat"><h3>${k} <small class="muted">${C.ids.filter(p => catOf(p) === k).length} personne(s)</small></h3>
+      <div class="grid">${f('URL des vidéos', 'url', 'https://…/' + k + '/{{id}}/{{element}}.mp4')}${f('URL d\'attente (idleUrl)', 'idleUrl', 'vide = même URL')}
+      ${f('idle (nombre ou noms)', 'idle', '3')}${f('idleName', 'idleName', k === 'cams' ? 'idle/idle-{{n}}' : 'idle_{{n}}')}
+      ${f('Séparateur special', 'specialSeparator', k === 'cams' ? '-' : '_')}${f('Transition ON', 'specialOn', '')}${f('Transition OFF', 'specialOff', '')}
+      ${t('Attente special (idleSpecial)', 'idleSpecial')}${t('Special seules flamme éteinte', 'specialOnly')}</div>
+      <div class="muted" style="margin-top:8px">Vidéos communes (pastilles)</div>${elsHtml('cat:' + k, c.elements)}</div>`;
+  }).join('');
+}
+function renderBulk(){
+  $('bulk').innerHTML = `<strong style="width:100%;font-size:12px">Actions groupées <span class="muted" id="selc">${sel.size} sélectionnée(s)</span>
+      <button class="mini" data-act="selall">Tout (filtré)</button> <button class="mini" data-act="selnone">Aucune</button></strong>
+    <label>Catégorie<select id="bCat"><option value="">—</option>${CATS.map(k => `<option>${k}</option>`).join('')}</select></label>
+    <label>idle<input id="bIdle" placeholder="ex. 3"></label>
+    <label>Couleur${colorSelect('id="bColor"', '')}</label>
+    <label>Ajouter des vidéos<input id="bEls" placeholder="liste ou JSON"></label>
+    <button class="primary" data-act="bulk">Appliquer aux sélectionnées</button>
+    <button class="del" data-act="bulkdel">Supprimer les sélectionnées</button>`;
+}
+// Couleurs déjà utilisées dans la config (pour le menu déroulant)
+const allColors = () => [...new Set(C.ids.flatMap(p => Array.isArray(p.color) ? [p.color.join(', '), ...p.color] : p.color ? [p.color] : []))].sort();
+const swatch = v => { const c = String(v || '').split(',')[0].trim(); return `<span class="sw" ${c && CSS.supports('color', c) ? `style="background:${esc(c)}"` : ''}></span>`; };
+function colorSelect(attrs, cur){
+  return `<span class="colsel">${swatch(cur)}<select ${attrs}><option value="">—</option>${allColors().map(c => `<option ${c === cur ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">+ Nouvelle couleur…</option></select></span>`;
+}
+const initialsOf = p => String(p.label || p.id || '?').split(/[\s_-]+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+// Miniature : même chemin que le lecteur ("thumb" de la config, relatif à ce dossier)
+function avatar(p){
+  const src = C.thumb && p.id ? C.thumb.replace(/\{\{\s*id\s*\}\}/g, encodeURIComponent(p.id)) : '';
+  return `<span class="av" title="${esc(src)}">${src ? `<img src="${esc(src)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(p)).replace(/'/g, '')}'))">` : esc(initialsOf(p))}</span>`;
+}
+function matches(p, q){ return !q || [p.id, p.label, colorStr(p.color), catOf(p)].join(' ').toLowerCase().includes(q); }
+function renderPeople(){
+  const q = $('search').value.trim().toLowerCase();
+  $('pcount').textContent = `${C.ids.length} au total`;
+  $('people').innerHTML = `<thead><tr><th></th><th></th><th>id</th><th>Nom</th><th>Catégorie</th><th>idle</th><th>Couleur</th><th>Vidéos</th><th></th></tr></thead><tbody>` +
+    C.ids.map((p, i) => {
+      if (!matches(p, q)) return '';
+      const own = Array.isArray(p.elements) ? p.elements.length : 0, catEls = (C[catOf(p)]?.elements || []).length;
+      const row = `<tr class="${opened.has(i) ? 'open' : ''}">
+        <td><input type="checkbox" data-sel="${i}" ${sel.has(i) ? 'checked' : ''} aria-label="Sélectionner"></td>
+        <td>${avatar(p)}</td>
+        <td><input data-p="${i}" data-k="id" value="${esc(p.id)}"></td>
+        <td><input data-p="${i}" data-k="label" value="${esc(p.label ?? '')}"></td>
+        <td><select data-p="${i}" data-k="cat">${CATS.map(k => `<option ${catOf(p) === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
+        <td class="num"><input data-p="${i}" data-k="idle" value="${esc(idleStr(p.idle))}" placeholder="${esc(idleStr(C[catOf(p)]?.idle) || '4')}"></td>
+        <td>${colorSelect(`data-p="${i}" data-k="color" aria-label="Couleur"`, colorStr(p.color))}</td>
+        <td class="muted">${own ? own + ' propre(s)' : catEls + ' (catégorie)'}</td>
+        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button>
+          <button class="mini" data-act="dup" data-i="${i}" title="Dupliquer">⧉</button><button class="mini del" data-act="delp" data-i="${i}" title="Supprimer">✕</button></td></tr>`;
+      if (!opened.has(i)) return row;
+      const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
+      const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
+      return row + `<tr class="open"><td></td><td colspan="8"><div class="more">
+        <div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', '')}${f('Transition OFF', 'specialOff', '')}
+        ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (special: false = jamais)', 'special')}</div>
+        <div class="muted" style="margin-top:8px">Vidéos propres à cette personne (remplacent celles de la catégorie si la liste n'est pas vide)</div>${elsHtml('p:' + i, p.elements)}
+        ${!own && catEls ? `<button class="mini" data-act="copycat" data-i="${i}">Partir des vidéos de la catégorie</button>` : ''}
+      </div></td></tr>`;
+    }).join('') + '</tbody>';
+}
+
+// ---------- Génération du fichier ----------
+function pretty(v, ind = '', key = ''){
+  const one = x => Array.isArray(x) ? '[' + x.map(one).join(', ') + ']'
+    : x && typeof x === 'object' ? (Object.keys(x).length ? '{ ' + Object.entries(x).map(([k, y]) => JSON.stringify(k) + ': ' + one(y)).join(', ') + ' }' : '{}')
+    : JSON.stringify(x);
+  if (Array.isArray(v)) {
+    if (!v.length) return '[]';
+    const inner = ind + '  ';
+    if (v.every(x => typeof x !== 'object') && one(v).length < 90 && key !== 'elements') return one(v);
+    return '[\n' + v.map(x => inner + (typeof x === 'object' && x ? one(x) : JSON.stringify(x))).join(',\n') + '\n' + ind + ']';
+  }
+  if (v && typeof v === 'object') {
+    const ks = Object.keys(v); if (!ks.length) return '{}';
+    if (ind.length >= 4 && one(v).length < 110) return one(v);
+    const inner = ind + '  ';
+    return '{\n' + ks.map(k => inner + JSON.stringify(k) + ': ' + pretty(v[k], inner, k)).join(',\n') + '\n' + ind + '}';
+  }
+  return JSON.stringify(v);
+}
+function output(){
+  const o = {};
+  const order = ['thumb', 'unlock', 'special', 'loyaltyGoal', 'loyaltyPerSecond', 'loyaltyIdleRatio', 'loyaltyEmojis', 'ids', ...CATS];
+  for (const k of order) if (C[k] !== undefined) o[k] = C[k];
+  for (const k of Object.keys(C)) if (!(k in o)) o[k] = C[k];          // clés inconnues conservées
+  return '// cams.js — édité avec editor.html\nwindow.CAMS = ' + pretty(o) + ';\n';
+}
+function check(){
+  const w = [], seen = new Set();
+  for (const p of C.ids) {
+    if (!p.id) w.push('Une personne n\'a pas d\'id.');
+    else if (seen.has(p.id)) w.push(`id en double : ${p.id}`);
+    seen.add(p.id);
+    const k = catOf(p);
+    if (!C[k]) w.push(`${p.label || p.id} est en « ${k} », catégorie absente.`);
+    else if (!(p.elements || []).length && !(C[k].elements || []).length) w.push(`${p.label || p.id} (${k}) n'a aucune vidéo : ni la sienne, ni celle de la catégorie.`);
+  }
+  for (const k of CATS) if (C[k] && !/\{\{\s*element\s*\}\}/.test(C[k].url || '')) w.push(`Catégorie ${k} : l'URL doit contenir {{element}}.`);
+  if (!C.ids.length) w.push('Aucune personne.');
+  $('warn').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
+}
+function refreshOut(){ $('code').textContent = output(); check(); }
+function renderAll(){ renderGeneral(); renderCats(); renderBulk(); renderPeople(); refreshOut(); }
+
+// ---------- Modifications ----------
+document.addEventListener('input', e => {
+  const t = e.target, d = t.dataset;
+  if (d.g) {
+    const v = t.value;
+    if (d.g === 'unlock') put(C, 'unlock', v.split(/[\s,]+/).filter(Boolean));
+    else if (d.g === 'loyaltyEmojis') put(C, 'loyaltyEmojis', v.split('\n').map(x => x.trim()).filter(Boolean));
+    else if (d.g.startsWith('special.')) { C.special = C.special || {}; put(C.special, d.g.slice(8), v); if (!Object.keys(C.special).length) delete C.special; }
+    else if (t.type === 'number') put(C, d.g, v === '' ? undefined : +v);
+    else put(C, d.g, v);
+  } else if (d.c) {
+    const c = C[d.c], k = d.k;
+    if (k === 'idle') put(c, k, idleVal(t.value)); else if (t.tagName === 'SELECT') put(c, k, triVal(t.value)); else put(c, k, t.value);
+  } else if (d.p != null && d.k) {
+    const p = C.ids[+d.p], k = d.k;
+    if (k === 'cat') { setCat(p, t.value); renderPeople(); renderCats(); }
+    else if (k === 'idle') put(p, k, idleVal(t.value));
+    else if (k === 'color') {
+      let v = t.value;
+      if (v === '__new') { v = (prompt('Nouvelle couleur (nom, #code, ou plusieurs séparées par des virgules) :') || '').trim(); }
+      put(p, k, colorVal(v)); renderPeople(); renderBulk();
+    }
+    else if (d.tri) put(p, k, triVal(t.value));
+    else put(p, k, k === 'id' ? t.value.trim() : t.value);
+  } else if (t.id === 'search') { renderPeople(); return; }
+  else return;
+  refreshOut();
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'bColor' && t.value === '__new') { const v = (prompt('Nouvelle couleur pour les personnes sélectionnées :') || '').trim(); if (v) { t.insertAdjacentHTML('afterbegin', `<option selected>${esc(v)}</option>`); t.value = v; } else t.value = ''; t.previousElementSibling.outerHTML = swatch(t.value); return; }
+  if (t.id === 'bColor') { t.previousElementSibling.outerHTML = swatch(t.value); return; }
+  if (t.dataset.sel != null) { t.checked ? sel.add(+t.dataset.sel) : sel.delete(+t.dataset.sel); $('selc').textContent = sel.size + ' sélectionnée(s)'; }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset.add) { e.preventDefault(); e.target.nextElementSibling.click(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, i = +b.dataset.i, path = b.dataset.path;
+  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), b.checked); }
+  else if (a === 'rm') listAt(path).splice(i, 1);
+  else if (a === 'add') {
+    const inp = document.querySelector(`[data-add="${path}"]`), L = listAt(path, true), have = new Set(L.map(elName));
+    for (const n of pasteList(inp.value)) if (!have.has(n)) { L.push(n); have.add(n); }
+    inp.value = '';
+  }
+  else if (a === 'sort') listAt(path).sort((x, y) => elName(x).localeCompare(elName(y), undefined, {numeric: true}));
+  else if (a === 'clear') { if (!confirm('Vider cette liste de vidéos ?')) return; const [k, key] = path.split(':'); delete (k === 'cat' ? C[key] : C.ids[+key]).elements; }
+  else if (a === 'addcat') C[b.dataset.k] = {url: '', idle: 3, elements: []};
+  else if (a === 'toggle') { opened.has(i) ? opened.delete(i) : opened.add(i); renderPeople(); return; }
+  else if (a === 'dup') { C.ids.splice(i + 1, 0, JSON.parse(JSON.stringify({...C.ids[i], id: C.ids[i].id + '_copie'}))); opened.clear(); sel.clear(); }
+  else if (a === 'delp') { if (!confirm(`Supprimer ${C.ids[i].label || C.ids[i].id} ?`)) return; C.ids.splice(i, 1); opened.clear(); sel.clear(); }
+  else if (a === 'copycat') C.ids[i].elements = JSON.parse(JSON.stringify(C[catOf(C.ids[i])]?.elements || []));
+  else if (a === 'selall') { const q = $('search').value.trim().toLowerCase(); C.ids.forEach((p, j) => matches(p, q) && sel.add(j)); renderBulk(); renderPeople(); return; }
+  else if (a === 'selnone') { sel.clear(); renderBulk(); renderPeople(); return; }
+  else if (a === 'bulk') {
+    if (!sel.size) return alert('Coche d\'abord des personnes.');
+    const cat = $('bCat').value, idle = $('bIdle').value, color = $('bColor').value === '__new' ? '' : $('bColor').value, els = pasteList($('bEls').value);
+    for (const j of sel) {
+      const p = C.ids[j];
+      if (cat) setCat(p, cat);
+      if (idle.trim()) put(p, 'idle', idleVal(idle));
+      if (color.trim()) put(p, 'color', colorVal(color));
+      if (els.length) { const L = Array.isArray(p.elements) ? p.elements : (p.elements = []), have = new Set(L.map(elName)); for (const n of els) if (!have.has(n)) L.push(n); }
+    }
+  }
+  else if (a === 'bulkdel') { if (!sel.size || !confirm(`Supprimer ${sel.size} personne(s) ?`)) return; C.ids = C.ids.filter((_, j) => !sel.has(j)); sel.clear(); opened.clear(); }
+  else return;
+  renderAll();
+});
+// ---------- Coller un cams.js (sans ouvrir de fichier) ----------
+const pasteLoad = text => {
+  try { load(parseCams(text), 'Chargé depuis le texte collé — « Copier le fichier » pour récupérer la nouvelle version'); fileHandle = null; $('pasteBox').hidden = true; $('pasteIn').value = ''; $('pasteMsg').textContent = ''; }
+  catch (er) { $('pasteMsg').textContent = 'Impossible de lire ce texte : ' + er.message; }
+};
+$('pasteBtn').onclick = () => { $('pasteBox').hidden = false; $('pasteIn').focus(); scrollTo({top: 0}); };
+$('pasteClose').onclick = () => { $('pasteBox').hidden = true; };
+$('pasteLoad').onclick = () => pasteLoad($('pasteIn').value);
+$('pasteClip').onclick = () => navigator.clipboard.readText().then(pasteLoad, () => { $('pasteMsg').textContent = 'Le navigateur refuse la lecture du presse-papiers : colle dans la zone (Ctrl+V) puis « Charger ».'; });
+$('addP').onclick = () => { C.ids.push({id: '', label: ''}); opened.add(C.ids.length - 1); $('search').value = ''; renderAll(); };
+
+// ---------- Fichier : copier, télécharger, ouvrir / enregistrer ----------
+const blink = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => btn.textContent = o, 1400); };
+$('copy').onclick = () => navigator.clipboard.writeText(output()).then(() => blink($('copy'), 'Copié ✓'), () => alert('Copie refusée par le navigateur : sélectionne le texte à droite.'));
+$('download').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([output()], {type: 'text/javascript'})); a.download = 'cams.js'; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+};
+const fsOK = 'showOpenFilePicker' in window;
+$('open').onclick = async () => {
+  if (!fsOK) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.js'; i.onchange = async () => { try { load(parseCams(await i.files[0].text()), 'Ouvert : ' + i.files[0].name + ' (enregistrement par téléchargement)'); } catch (er) { alert(er.message); } }; i.click(); return; }
+  try {
+    [fileHandle] = await showOpenFilePicker({types: [{description: 'cams.js', accept: {'text/javascript': ['.js']}}]});
+    load(parseCams(await (await fileHandle.getFile()).text()), 'Ouvert : ' + fileHandle.name + ' — « Enregistrer » écrit directement dans ce fichier');
+  } catch (er) { if (er.name !== 'AbortError') alert(er.message); }
+};
+$('save').onclick = async () => {
+  try {
+    if (!fileHandle && 'showSaveFilePicker' in window) fileHandle = await showSaveFilePicker({suggestedName: 'cams.js', types: [{description: 'cams.js', accept: {'text/javascript': ['.js']}}]});
+    if (!fileHandle) return $('download').click();
+    const w = await fileHandle.createWritable(); await w.write(output()); await w.close();
+    blink($('save'), 'Enregistré ✓'); $('status').textContent = 'Enregistré dans ' + fileHandle.name + ' à ' + new Date().toLocaleTimeString();
+  } catch (er) { if (er.name !== 'AbortError') alert('Enregistrement impossible : ' + er.message); }
+};
+if (!fsOK) $('save').title = 'Ce navigateur ne peut pas écrire dans un fichier : le bouton télécharge cams.js';
+
+// ---------- Démarrage : le cams.js posé à côté de la page ----------
+if (window.CAMS) load(window.CAMS, 'Chargé depuis cams.js (à côté de la page). Pour enregistrer directement dedans : « Ouvrir un cams.js… ».');
+else load({ids: [], cams: {url: '', idle: 4, elements: []}}, 'cams.js introuvable : config vide. Utilise « Ouvrir un cams.js… ».');
+}
+</script>
+</body>
+</html>
