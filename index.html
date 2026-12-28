@@ -898,7 +898,9 @@ document.addEventListener('keydown', e => {
 // Une personne peut redéfinir "elements", "idle" (nombre de vidéos d'attente), "idleName", "specialOn"/"specialOff"…
 const per = new Map();   // id -> { tpl, elements, idles }
 // Noms des vidéos d'attente : "idleName" avec {{n}} répété "idle" fois, ou liste explicite de noms dans "idle"
-const idleList = (v, pat) => Array.isArray(v) ? clean(v) : Array.from({length: v}, (_, i) => pat.replace(/\{\{\s*n\s*\}\}/g, i + 1));
+// "idle" en liste : "nom" ou { "name": "nom", "special": "autre_nom" | false } (false = pas de version special pour cette attente)
+const idleItem = x => x && typeof x === 'object' ? String(x.name ?? x.element ?? '').trim() : String(x).trim();
+const idleList = (v, pat) => Array.isArray(v) ? v.map(idleItem).filter(Boolean) : Array.from({length: v}, (_, i) => pat.replace(/\{\{\s*n\s*\}\}/g, i + 1));
 const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
 
 function parseEls(list){
@@ -955,7 +957,13 @@ function parseConfig(j){
     // Mode special : bouton flamme affiché si au moins une vidéo de la personne a "special": true.
     // Les vidéos d'attente ont aussi leur version special (désactivable avec "idleSpecial": false)
     const only = new Set(E.special);
-    if (only.size && (o.idleSpecial ?? s.idleSpecial ?? true)) for (const n of idl) only.add(n);
+    const alt = new Map(E.alt);
+    if (only.size && (o.idleSpecial ?? s.idleSpecial ?? true)) for (const x of (Array.isArray(idleSpec) ? idleSpec : idl)) {
+      const n = idleItem(x), spx = x && typeof x === 'object' ? x.special : undefined;
+      if (!n || spx === false) continue;
+      only.add(n);
+      if (typeof spx === 'string' && spx.trim()) alt.set(n, spx.trim().replace(/\.mp4$/i, ''));   // attente special au nom différent
+    }
     // Suffixe commun à tout le site ("special.suffix") ; séparateur propre à la source ("specialSeparator" : - ou _)
     const sp = j.special || {};
     const suffix = String(sp.suffix ?? j.specialSuffix ?? 'special');
@@ -963,7 +971,7 @@ function parseConfig(j){
     // Vidéos de transition jouées quand on active / désactive le mode special
     const tOn = String(o.specialOn ?? s.specialOn ?? '').trim(), tOff = String(o.specialOff ?? s.specialOff ?? '').trim();
     const variant = only.size && o.special !== false
-      ? {label: String(sp.label ?? j.specialLabel ?? 'Special'), file: '{{element}}' + sep + suffix, alt: E.alt, only, on: tOn, off: tOff,
+      ? {label: String(sp.label ?? j.specialLabel ?? 'Special'), file: '{{element}}' + sep + suffix, alt, only, on: tOn, off: tOff,
          // "specialOnly" : flamme éteinte → seules les vidéos special sont dans les pastilles ; allumée → toutes (live par défaut)
          lock: (o.specialOnly ?? s.specialOnly ?? liveLike) ? new Set(E.special) : null}
       : null;

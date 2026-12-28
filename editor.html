@@ -20,6 +20,7 @@ header h1{font-size:17px;margin:0 12px 0 0}
 .dhead .av{width:48px;height:48px}
 .dhead h2{margin:0;font-size:17px}
 .dhead .x{margin-left:auto}
+.tgl{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:12px;color:var(--ink);cursor:pointer}
 .dsec{margin:16px 0}.dsec>h3{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
 tr.cur td{background:#20232b}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
@@ -151,6 +152,10 @@ const elSp = e => !!(typeof e === 'object' && e && e.special);
 // "special": true → nom + séparateur + suffixe ; "special": "autre_nom" → la version special porte ce nom-là
 const elAlt = e => e && typeof e === 'object' && typeof e.special === 'string' ? e.special.trim() : '';
 const mkEl = (name, sp, alt = '') => alt ? {name, special: alt} : sp ? {name, special: true} : name;
+// Attentes en liste ("i:3") : la version special existe par défaut ; { "name", "special": false } = pas de version special
+const isIdleP = path => path.startsWith('i:');
+const spOfP = (path, e) => isIdleP(path) ? !(e && typeof e === 'object' && e.special === false) : elSp(e);
+const mkP = (path, name, sp, alt = '') => !isIdleP(path) ? mkEl(name, sp, alt) : alt ? {name, special: alt} : sp ? name : {name, special: false};
 const sfxOf = o => { const k = catOf(o), s = C[k] || {}; return String(o.specialSeparator ?? s.specialSeparator ?? (k === 'cams' ? '-' : '_')) + String(C.special?.suffix ?? C.specialSuffix ?? 'special'); };
 // Liste collée : JSON (["a.mp4", …]) ou une par ligne / virgule ; « .mp4 » retiré
 function pasteList(t){
@@ -162,16 +167,16 @@ function pasteList(t){
 // ---------- Éditeur de liste d'éléments (catégorie ou personne) ----------
 function elsHtml(path, list, stOf){
   list = Array.isArray(list) ? list : [];
-  const [kind, key] = path.split(':'), owner = kind === 'cat' ? ({cams: {}, live: {live: true}, roulette: {roulette: true}})[key] : C.ids[+key];
+  const [kind, key] = path.split(':'), sp = e => spOfP(path, e), owner = kind === 'cat' ? ({cams: {}, live: {live: true}, roulette: {roulette: true}})[key] : C.ids[+key];
   const sfx = sfxOf(owner || {});
   return `<div class="els">${list.map((e, i) => { const n = elName(e), st = stOf ? stOf(n) : '';
     return `<span class="el${st ? ' s-' + st : ''}" data-path="${path}" data-i="${i}"${stOf ? ` data-elst="${esc(n)}"` : ''}>
       <span class="grip" title="Glisser pour réordonner" aria-hidden="true">⠿</span>${stOf ? '<span class="dot"></span>' : ''}
-      <button class="star" data-act="sp" data-path="${path}" data-i="${i}" aria-pressed="${elSp(e)}" title="Existe aussi en version special">${elSp(e) ? '★' : '☆'}</button>
+      <button class="star" data-act="sp" data-path="${path}" data-i="${i}" aria-pressed="${sp(e)}" title="Existe aussi en version special">${sp(e) ? '★' : '☆'}</button>
       <input data-eln="${path}" data-i="${i}" value="${esc(n)}" size="${Math.max(4, n.length + 1)}" aria-label="Nom de la vidéo">
-      ${elSp(e) ? `<input class="alt" data-alt="${path}" data-i="${i}" value="${esc(elAlt(e))}" placeholder="${esc(n + sfx)}" size="${Math.max(6, (elAlt(e) || n + sfx).length + 1)}" title="Nom de la version special (vide = ${esc(n + sfx)})" aria-label="Nom de la version special">` : ''}
+      ${sp(e) ? `<input class="alt" data-alt="${path}" data-i="${i}" value="${esc(elAlt(e))}" placeholder="${esc(n + sfx)}" size="${Math.max(6, (elAlt(e) || n + sfx).length + 1)}" title="Nom de la version special (vide = ${esc(n + sfx)})" aria-label="Nom de la version special">` : ''}
       <button data-act="rm" data-path="${path}" data-i="${i}" aria-label="Retirer ${esc(n)}">✕</button></span>`; }).join('') || '<span class="muted">aucun élément</span>'}</div>
-    <div class="addrow"><input data-add="${path}" placeholder="nom, ou colle une liste (JSON ou une par ligne)">
+    <div class="addrow"><input data-add="${path}" placeholder="${isIdleP(path) ? 'nom de l\'attente (ex. idle_5)' : 'nom, ou colle une liste (JSON ou une par ligne)'}">
       <button class="mini" data-act="add" data-path="${path}">Ajouter</button></div>`;
 }
 // Pastilles en lecture seule (vidéos d'attente, vidéos héritées de la catégorie), avec leur état
@@ -179,9 +184,9 @@ const roPills = (names, stOf) => `<div class="els">${names.map(n => `<span class
 // path : "cat:live" ou "p:3" (index de personne)
 function listAt(path, create){
   const [kind, key] = path.split(':');
-  const o = kind === 'cat' ? (C[key] = C[key] || {}) : C.ids[+key];
-  if (!Array.isArray(o.elements)) { if (!create) return null; o.elements = []; }
-  return o.elements;
+  const o = kind === 'cat' ? (C[key] = C[key] || {}) : C.ids[+key], f = kind === 'i' ? 'idle' : 'elements';
+  if (!Array.isArray(o[f])) { if (!create) return null; o[f] = []; }
+  return o[f];
 }
 
 // ---------- Rendu ----------
@@ -241,7 +246,9 @@ function urlsFor(o){
   let pat = String(o.idleName ?? s.idleName ?? (liveLike ? 'idle_{{n}}' : 'idle/idle-{{n}}'));
   let iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
   if (iu && !/\{\{\s*element\s*\}\}/.test(iu) && /\{\{\s*n\s*\}\}/.test(iu)) { const c = iu.lastIndexOf('/'); pat = iu.slice(c + 1).replace(/\.mp4$/i, ''); iu = iu.slice(0, c + 1) + '{{element}}.mp4'; }
-  const idles = Array.isArray(idleSpec) ? idleSpec.map(String) : Array.from({length: n}, (_, k) => pat.replace(/\{\{\s*n\s*\}\}/g, k + 1));
+  const idleObjs = Array.isArray(idleSpec) ? idleSpec.map(x => ({name: elName(x).trim(), sp: spOfP('i:', x), alt: elAlt(x)})).filter(x => x.name)
+    : Array.from({length: n}, (_, k) => ({name: pat.replace(/\{\{\s*n\s*\}\}/g, k + 1), sp: true, alt: ''}));
+  const idles = idleObjs.map(x => x.name);
   const list = (Array.isArray(o.elements) && o.elements.length ? o.elements : s.elements) || [];
   const els = list.map(e => ({name: elName(e), sp: elSp(e), alt: elAlt(e)})).filter(e => e.name);
   const sfx = sfxOf(o), spOn = els.some(e => e.sp) && o.special !== false;
@@ -251,7 +258,7 @@ function urlsFor(o){
   for (const e of els) out.push({kind: 'vidéo', el: e.name, name: e.name, url: fill(u, e.name)});
   if (spOn) {
     for (const e of els) if (e.sp) { const sn = e.alt || e.name + sfx; out.push({kind: 'special', el: e.name, name: sn, url: fill(u, sn)}); }
-    if (o.idleSpecial ?? s.idleSpecial ?? true) for (const x of idles) out.push({kind: 'idle special', el: x, name: x + sfx, url: fill(it, x + sfx)});
+    if (o.idleSpecial ?? s.idleSpecial ?? true) for (const x of idleObjs) if (x.sp) { const sn = x.alt || x.name + sfx; out.push({kind: 'idle special', el: x.name, name: sn, url: fill(it, sn)}); }
     for (const t of [o.specialOn ?? s.specialOn, o.specialOff ?? s.specialOff].map(x => String(x || '').trim()).filter(Boolean)) out.push({kind: 'transition', el: t, name: t, url: fill(u, t)});
   }
   return {rows: out, idles, els};
@@ -344,7 +351,7 @@ function renderPeople(){
         <td><input data-p="${i}" data-k="id" value="${esc(p.id)}"></td>
         <td><input data-p="${i}" data-k="label" value="${esc(p.label ?? '')}"></td>
         <td><select data-p="${i}" data-k="cat">${CATS.map(k => `<option ${catOf(p) === k ? 'selected' : ''}>${k}</option>`).join('')}</select></td>
-        <td class="num"><input data-p="${i}" data-k="idle" value="${esc(idleStr(p.idle))}" placeholder="${esc(idleStr(C[catOf(p)]?.idle) || '4')}"></td>
+        <td class="num">${Array.isArray(p.idle) ? `<button class="mini" data-act="open" data-i="${i}" title="Attentes personnalisées : voir le détail">${p.idle.length} perso</button>` : `<input data-p="${i}" data-k="idle" value="${esc(idleStr(p.idle))}" placeholder="${esc(idleStr(C[catOf(p)]?.idle) || '4')}">`}</td>
         <td>${colorSelect(`data-p="${i}" data-k="color" aria-label="Couleur"`, colorStr(p.color))}</td>
         <td class="muted">${own || catEls}</td>
         <td data-st="${i}">${stBadge(p)}</td>
@@ -358,7 +365,7 @@ function renderDrawer(){
   document.body.classList.toggle('drawer-open', !!p);
   if (!p) { d.hidden = true; cur = null; return; }
   const i = cur, k = catOf(p), {rows, idles} = urlsFor(p), stOf = n => stateOf(rows.filter(r => r.el === n));
-  const own = Array.isArray(p.elements) && p.elements.length, catEls = (C[k]?.elements || []).map(elName);
+  const custom = Array.isArray(p.idle), own = Array.isArray(p.elements) && p.elements.length, catEls = (C[k]?.elements || []).map(elName);
   const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
   const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
   const sc = d.scrollTop;
@@ -369,9 +376,15 @@ function renderDrawer(){
       ${own ? `<div class="muted" style="margin-bottom:4px">Glisse par ⠿ pour l'ordre · clique un nom pour le renommer · ★ = existe en version special (nom à droite, vide = nom par défaut)</div>${elsHtml('p:' + i, p.elements, stOf)}`
             : `${roPills(catEls, stOf)}<div class="addrow"><button class="mini" data-act="copycat" data-i="${i}">Personnaliser (copier les vidéos de la catégorie)</button></div>${elsHtml('p:' + i, [], null).replace('<div class="els"><span class="muted">aucun élément</span></div>', '')}`}
     </div>
-    <div class="dsec"><h3>Vidéos d'attente</h3>${roPills(idles, stOf)}</div>
-    <div class="dsec"><h3>Réglages avancés</h3><div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', C[k]?.specialOn || '')}${f('Transition OFF', 'specialOff', C[k]?.specialOff || '')}
-      ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (non = jamais)', 'special')}</div></div>
+    <div class="dsec"><h3>Vidéos d'attente
+        <label class="tgl"><input type="checkbox" data-act="idlemode" data-i="${i}" ${custom ? 'checked' : ''}> Noms personnalisés</label></h3>
+      ${custom
+        ? `<div class="muted" style="margin-bottom:4px">Liste libre, dans l'ordre de lecture · ★ = a une version special (nom à droite, vide = nom par défaut) · ☆ = pas de version special</div>${elsHtml('i:' + i, p.idle, stOf)}`
+        : `<div class="grid"><label>Nombre<input type="number" min="0" data-p="${i}" data-k="idle" value="${esc(p.idle ?? '')}" placeholder="${esc(idleStr(C[k]?.idle) || '4')}"></label>${f('Modèle de nom ({{n}} = numéro)', 'idleName', C[k]?.idleName || (k === 'cams' ? 'idle/idle-{{n}}' : 'idle_{{n}}'))}</div>
+           <div style="margin-top:6px" id="didles">${roPills(idles, stOf)}</div>`}
+      <div class="grid" style="margin-top:8px">${f('Autre URL pour les attentes (idleUrl)', 'idleUrl', C[k]?.idleUrl || 'même URL que les vidéos')}${t('Versions special des attentes', 'idleSpecial')}</div></div>
+    <div class="dsec"><h3>Mode special</h3><div class="grid">${f('Transition à l\'activation', 'specialOn', C[k]?.specialOn || '')}${f('Transition à la désactivation', 'specialOff', C[k]?.specialOff || '')}
+      ${t('Flamme éteinte : special seules', 'specialOnly')}${t('Mode special disponible', 'special')}</div></div>
     <div class="dsec"><h3>Journal <button class="mini" data-act="check1" data-i="${i}">Vérifier</button><button class="mini" data-act="check1" data-force="1" data-i="${i}">Tout retester</button></h3><div id="djournal">${journal(p)}</div></div>`;
   d.scrollTop = sc;
 }
@@ -429,13 +442,13 @@ document.addEventListener('input', e => {
   if (d.eln) {   // renommer une vidéo existante (sans re-rendu, pour garder le curseur)
     const L = listAt(d.eln), k = +d.i, n = t.value.trim().replace(/\.mp4$/i, '');
     t.size = Math.max(4, t.value.length + 1);
-    if (n) L[k] = mkEl(n, elSp(L[k]), elAlt(L[k]));
-    const a = t.parentElement.querySelector('.alt'); if (a) { a.placeholder = n + sfxOf(d.eln.startsWith('p:') ? C.ids[+d.eln.slice(2)] : {[d.eln.slice(4)]: true}); }
+    if (n) L[k] = mkP(d.eln, n, spOfP(d.eln, L[k]), elAlt(L[k]));
+    const a = t.parentElement.querySelector('.alt'); if (a) { a.placeholder = n + sfxOf(d.eln.startsWith('cat:') ? {[d.eln.slice(4)]: true} : C.ids[+d.eln.split(':')[1]]); }
     if (t.closest('.el')?.dataset.elst != null) t.closest('.el').dataset.elst = n;
   } else if (d.alt) {
     const L = listAt(d.alt), k = +d.i;
     t.size = Math.max(6, (t.value || t.placeholder).length + 1);
-    L[k] = mkEl(elName(L[k]), true, t.value.trim().replace(/\.mp4$/i, ''));
+    L[k] = mkP(d.alt, elName(L[k]), true, t.value.trim().replace(/\.mp4$/i, ''));
   } else if (d.g) {
     const v = t.value;
     if (d.g === 'unlock') put(C, 'unlock', v.split(/[\s,]+/).filter(Boolean));
@@ -449,7 +462,7 @@ document.addEventListener('input', e => {
   } else if (d.p != null && d.k) {
     const p = C.ids[+d.p], k = d.k;
     if (k === 'cat') { setCat(p, t.value); renderPeople(); renderCats(); renderDrawer(); }
-    else if (k === 'idle') put(p, k, idleVal(t.value));
+    else if (k === 'idle') { put(p, k, idleVal(t.value)); if (t.closest('#drawer')) renderPeople(); }
     else if (k === 'color') {
       let v = t.value;
       if (v === '__new') { v = (prompt('Nouvelle couleur (nom, #code, ou plusieurs séparées par des virgules) :') || '').trim(); }
@@ -457,6 +470,7 @@ document.addEventListener('input', e => {
     }
     else if (d.tri) put(p, k, triVal(t.value));
     else put(p, k, k === 'id' ? t.value.trim() : t.value);
+    if (+d.p === cur && $('didles') && /^idle/.test(k)) { const {rows, idles} = urlsFor(p); $('didles').innerHTML = roPills(idles, n => stateOf(rows.filter(r => r.el === n))); }
     if (+d.p === cur && (k === 'id' || k === 'label') && $('dname')) { $('dname').textContent = p.label || p.id || 'Sans nom'; $('dsub').textContent = p.id + ' · ' + catOf(p); }
   } else if (t.id === 'search' || t.id === 'fcat') { renderPeople(); return; }
   else return;
@@ -466,7 +480,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, i = +b.dataset.i, path = b.dataset.path;
-  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), !elSp(L[i]), elSp(L[i]) ? '' : elAlt(L[i])); }
+  if (a === 'sp') { const L = listAt(path), on = spOfP(path, L[i]); L[i] = mkP(path, elName(L[i]), !on); }
+  else if (a === 'idlemode') { const p = C.ids[i]; if (b.checked) p.idle = urlsFor(p).idles.length ? urlsFor(p).idles.slice() : ['idle_1']; else { const n = p.idle.length; if (p.idle.some(x => typeof x === 'object') && !confirm('Revenir à un simple nombre efface les noms et variantes special personnalisés. Continuer ?')) { b.checked = true; return; } p.idle = n; } }
   else if (a === 'rm') listAt(path).splice(i, 1);
   else if (a === 'add') {
     const inp = document.querySelector(`[data-add="${path}"]`), L = listAt(path, true), have = new Set(L.map(elName));
