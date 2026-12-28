@@ -57,8 +57,8 @@ window.CAMS = {
       "idle": ["idle_hair.mp4", "idle_wave.mp4"],
       "color": "black",
       "live": true,
-      "specialOn": "undress",
-      "specialOff": "dress",    
+      "specialOn": "level_3_undressing",
+      "specialOff": "level_3_dressing",    
       "elements": [
         { "name": "level_1_teasing", "special": true },
         { "name": "level_2_doggy", "special": true },
@@ -67,7 +67,7 @@ window.CAMS = {
         "level_6_spanking",
         "level_7_handcuffs",
         "level_8_blowjob",
-        "level_9_doggy_style",
+        "level_9_doggy",
         "level_10_missionary"
       ]
     },
@@ -86,8 +86,8 @@ window.CAMS = {
         "dildo",
         "finger_suck",
         "breast_massage",
-        "missionary",
-        "finish",
+        "pov_missionary",
+        "pov_cum",
       ]
     },
     {
@@ -118,13 +118,13 @@ window.CAMS = {
       "specialOn": "undress",
       "specialOff": "dress",
       "elements": [
-        { "name": "level_1_breasts", "special": true },
+        { "name": "breast", "special": true },
         { "name": "level_2_leg", "special": true },
         "level_4_vibrator",
         "level_5_nipples_v2",
         "level_6_twerk",
         "level_7_dildo",
-        "level_8_blowjob",
+        "handjob_blowjob",
         "level_9_sex",
       ]
     },
