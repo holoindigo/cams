@@ -124,7 +124,7 @@ window.CAMS = {
         "level_5_nipples_v2",
         "level_6_twerk",
         "level_7_dildo",
-        "level_8_blowjob"
+        "level_8_blowjob",
         "level_9_sex",
       ]
     },
