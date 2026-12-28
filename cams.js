@@ -54,7 +54,7 @@ window.CAMS = {
     {
       "id": "472831",
       "label": "Lilith",
-      "idle": ["idle_hair.mp4", "idle_wave.mp4"],
+      "idle": ["idle_hair", "idle_wave"],
       "color": "black",
       "live": true,
       "specialOn": "level_3_undressing",
@@ -112,7 +112,7 @@ window.CAMS = {
     {
       "id": "472800",
       "label": "Monica",
-      "idle": ["idle_hair.mp4", "idle_head_back.mp4", "idle_leg.mp4", "idle_stretch.mp4"],
+      "idle": ["idle_hair", "idle_head_back", "idle_leg", "idle_stretch"],
       "color": "blond",
       "live": true,
       "specialOn": "undress",
