@@ -1,137 +1,31 @@
+// cams.js — édité avec editor.html
 window.CAMS = {
   "thumb": "images/{{id}}.png",
-  "special": { "suffix": "naked", "label": "Naked" },
+  "unlock": ["tl", "br", "tr", "bl"],
+  "special": {
+    "suffix": "naked",
+    "label": "Naked"
+  },
   "loyaltyGoal": 100,
   "loyaltyPerSecond": 0.5,
   "loyaltyIdleRatio": 0.25,
   "loyaltyEmojis": ["🔥", "🍑", "😍", "🍆", "💋", "🥵", "💦", "slutt"],
-  "unlock": ["tl", "br", "tr", "bl"],
-
   "ids": [
-    { "id": "472408", "label": "Amelia", idle: 4, "color": "black" },
-    { "id": "472437", "label": "Sasha", idle: 3, "color": "black" },
-    { "id": "472680", "label": "Ivy More", idle: 4, "color": "blond" },
-    { "id": "472411", "label": "Lisa", idle: 3, "color": "blond"  },
-    { "id": "472428", "label": "Mary", idle: 4, "color": "red" }, 
-    { "id": "472564", "label": "Mia Sol", idle: 4, "color": "brown" },
-    {
-      "id": "472635",
-      "label": "Maya",
-      "idle": 4,
-      "color": "brown",
-      "live": true,
-      "specialOn": "undress",
-      "specialOff": "redress",     
-      "elements": [
-        { "name": "teasing", "special": true },
-        { "name": "ass_teasing", "special": true },
-        "pussy_masturbating",
-        "body_oil",
-        "vibrator",
-        "dildo_from_behind",
-        "blowjob",
-        "doggy_style"
-      ]
-    },
-    {
-      "id": "3410",
-      "label": "Skye",
-      "idle": 4,
-      "color": "blond",
-      "live": true,
-      "specialOn": "level_3_undress_bra",
-      "specialOff": "level_3_putting_on_bra",    
-      "elements": [
-        { "name": "level_1_teasing", "special": true },
-        { "name": "level_2_ass_teasing", "special": true },
-        "level_5_pussy_masturbating",
-        "level_6_dildo_fuck",
-        "level_7_dick_masturbating",
-        "level_8_blowjob",
-        "level_9_fuck"
-      ]
-    },
-    {
-      "id": "472831",
-      "label": "Lilith",
-      "idle": ["idle_hair", "idle_wave"],
-      "color": "black",
-      "live": true,
-      "specialOn": "level_3_undressing",
-      "specialOff": "level_3_dressing",    
-      "elements": [
-        { "name": "level_1_teasing", "special": true },
-        { "name": "level_2_doggy", "special": true },
-        "level_4_dance",
-        "level_5_masturbation",
-        "level_6_spanking",
-        "level_7_handcuffs",
-        "level_8_blowjob",
-        "level_9_doggy",
-        "level_10_missionary"
-      ]
-    },
-    {
-      "id": "472830",
-      "label": "Brooke",
-      "idle": 4,
-      "color": "black",
-      "live": true,
-      "specialOn": "undress",
-      "specialOff": "dress",    
-      "elements": [
-        { "name": "air_kiss", "special": true },
-        { "name": "ahegao", "special": true },
-        { "name": "feet", "special": true },
-        "dildo",
-        "finger_suck",
-        "breast_massage",
-        "pov_missionary",
-        "pov_cum",
-      ]
-    },
-    {
-      "id": "472801",
-      "label": "Roxy",
-      "idle": 4,
-      "color": "blond",
-      "live": true,
-      "specialOn": "undress",
-      "specialOff": "dress",    
-      "elements": [
-        { "name": "air_kiss", "special": true },
-        { "name": "flirt", "special": true },
-        { "name": "breast_tease", "special": true },
-        "finger_suck",
-        "oil",
-        "ass",
-        "handjob_blowjob",
-        "doggy_style",
-      ]
-    },
-    {
-      "id": "472800",
-      "label": "Monica",
-      "idle": ["idle_hair", "idle_head_back", "idle_leg", "idle_stretch"],
-      "color": "blond",
-      "live": true,
-      "specialOn": "level_3_undressing",
-      "specialOff": "level_3_dressing",
-      "elements": [
-        { "name": "breast", "special": true },
-        { "name": "level_2_leg", "special": true },
-        "level_4_vibrator",
-        "level_5_nipples_v2",
-        "level_6_twerk",
-        "level_7_dildo",
-        "level_8_blowjob",
-        "level_9_sex",
-      ]
-    },
-    
+    { "id": "472408", "label": "Amelia", "idle": 4, "color": "black" },
+    { "id": "472437", "label": "Sasha", "idle": 3, "color": "black" },
+    { "id": "472680", "label": "Ivy More", "idle": 4, "color": "blond" },
+    { "id": "472411", "label": "Lisa", "idle": 3, "color": "blond" },
+    { "id": "472428", "label": "Mary", "idle": 4, "color": "red" },
+    { "id": "472564", "label": "Mia Sol", "idle": 4, "color": "brown" },
+    { "id": "472635", "label": "Maya", "idle": 4, "color": "brown", "live": true, "specialOn": "undress", "specialOff": "redress", "elements": [{ "name": "teasing", "special": true }, { "name": "ass_teasing", "special": true }, "pussy_masturbating", "body_oil", "vibrator", "dildo_from_behind", "blowjob", "doggy_style"] },
+    { "id": "3410", "label": "Skye", "idle": 3, "color": "blond", "live": true, "specialOn": "level_3_undress_bra", "specialOff": "level_3_putting_on_bra", "elements": [{ "name": "level_1_teasing", "special": true }, { "name": "level_2_ass_teasing", "special": true }, "level_5_pussy_masturbating", "level_6_dildo_fuck", "level_7_dick_masturbating", "level_8_blowjob", "level_9_fuck"] },
+    { "id": "472831", "label": "Lilith", "idle": ["idle_hair", "idle_wave"], "color": "black", "live": true, "specialOn": "level_3_undressing", "specialOff": "level_3_dressing", "elements": [{ "name": "level_1_teasing", "special": true }, { "name": "level_2_doggy", "special": true }, "level_4_dance", "level_5_masturbation", "level_6_spanking", "level_7_handcuffs", "level_8_blowjob", "level_9_doggy", "level_10_missionary"] },
+    { "id": "472830", "label": "Brooke", "idle": 4, "color": "black", "live": true, "specialOn": "undress", "specialOff": "dress", "elements": [{ "name": "air_kiss", "special": true }, { "name": "ahegao", "special": true }, { "name": "feet", "special": true }, "dildo", "finger_suck", "breast_massage", "pov_missionary", "pov_cum"] },
+    { "id": "472801", "label": "Roxy", "idle": 4, "color": "blond", "live": true, "specialOn": "undress", "specialOff": "dress", "elements": [{ "name": "air_kiss", "special": true }, { "name": "flirt", "special": true }, { "name": "breast", "special": true }, "finger_suck", "oil", "ass", "handjob_blowjob", "doggy_style"] },
+    { "id": "472800", "label": "Monica", "idle": ["idle_hair", "idle_head_back", "idle_leg", "idle_stretch"], "color": "blond", "live": true, "specialOn": "level_3_undressing", "specialOff": "level_3_dressing", "elements": [{ "name": "level_1_breasts", "special": true }, { "name": "level_2_leg", "special": true }, "level_4_vibrator", "level_5_nipples_v2", "level_6_twerk", "level_7_dildo", "level_8_blowjob", "level_9_sex"] },
     { "id": "472069", "label": "Clara", "roulette": true, "idle": 2, "color": "blond" },
     { "id": "472070", "label": "Mistral", "roulette": true, "idle": 2, "color": "blond" },
-    { "id": "472071", "label": "Ruby", "roulette": true, "idle": 2, "color": "blond"  },
+    { "id": "472071", "label": "Ruby", "roulette": true, "idle": 2, "color": "blond" },
     { "id": "472074", "label": "Alice", "roulette": true, "idle": 2, "color": "black" },
     { "id": "472075", "label": "Camille", "roulette": true, "idle": 2, "color": "blond" },
     { "id": "472072", "label": "Chloé", "roulette": true, "idle": 2, "color": "blond" },
@@ -150,7 +44,7 @@ window.CAMS = {
     "idle": 4,
     "specialSeparator": "-",
     "specialOn": "undress",
-    "specialOff": "redress",     
+    "specialOff": "redress",
     "elements": [
       "1-air-kiss",
       "2-flirting",
@@ -186,7 +80,7 @@ window.CAMS = {
     "idleName": "idle_{{n}}",
     "specialSeparator": "_",
     "specialOn": "undress",
-    "specialOff": "redress",     
+    "specialOff": "redress"
   },
   "roulette": {
     "url": "https://s3mdc.b-cdn.net/roulette/{{id}}/action/{{element}}.mp4",
@@ -201,7 +95,6 @@ window.CAMS = {
       "show_ass",
       "show_breasts",
       "masturbation"
-      //"greeting"
     ]
-}
+  }
 };
