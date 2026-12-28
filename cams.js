@@ -110,13 +110,13 @@ window.CAMS = {
       ]
     },
     {
-      "id": "472801",
+      "id": "472800",
       "label": "Monica",
-      "idle": 4,
+      "idle": ["idle_hair.mp4", "idle_head_back.mp4", "idle_leg.mp4", "idle_stretch.mp4"],
       "color": "blond",
       "live": true,
       "specialOn": "undress",
-      "specialOff": "dress",    
+      "specialOff": "dress",
       "elements": [
         { "name": "level_1_breasts", "special": true },
         { "name": "level_2_leg", "special": true },
