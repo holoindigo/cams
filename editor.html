@@ -32,10 +32,23 @@ button.del{color:var(--ko)}
 .cat{border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:10px}
 .cat h3{margin:0 0 8px;font-size:14px;display:flex;gap:8px;align-items:center}
 .els{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
-.el{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:2px 4px 2px 10px;font:12px ui-monospace,Menlo,monospace;background:var(--bg)}
-.el.sp{border-color:rgba(255,150,60,.7);color:#ffb37a}
-.el label{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:inherit}
-.el button{min-height:20px;padding:0 6px;border:0;background:transparent;color:var(--mute)}
+.els{flex-direction:column;align-items:flex-start}
+.el{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px 4px;font:12px ui-monospace,Menlo,monospace;background:var(--bg)}
+.el.sp{border-color:rgba(255,150,60,.7)}
+.el.drag{opacity:.4}.el.over{box-shadow:0 -2px 0 var(--acc)}.el.over.after{box-shadow:0 2px 0 var(--acc)}
+.el .grip{cursor:grab;color:var(--mute);padding:0 4px;user-select:none;font-size:14px;line-height:1}
+.el input{border:0;background:transparent;padding:3px 4px;width:auto;font:inherit;color:inherit}
+.el input:focus{background:#262933;outline:none;border-radius:4px}
+.el button{min-height:24px;padding:0 6px;border:0;background:transparent;color:var(--mute);font-size:15px}
+.el button.star[aria-pressed=true]{color:#ffa94d}
+th[data-sort]{cursor:pointer;user-select:none;white-space:nowrap}th[data-sort]:hover{color:var(--ink)}
+th[data-sort].on{color:var(--ink)}
+.st{display:inline-flex;align-items:center;gap:4px;font:600 12px system-ui;border-radius:99px;padding:2px 8px;white-space:nowrap;border:0;min-height:0;cursor:pointer}
+.st.ok{background:#1d3a2e;color:var(--ok)}.st.partial{background:#3d3420;color:#ffcf6b}.st.ko{background:#3e2027;color:var(--ko)}.st.run{background:#262933;color:var(--mute)}.st.none{background:none;color:var(--mute);font-weight:400}
+.jhead{display:flex;align-items:center;gap:8px;margin:12px 0 6px}
+.jlog{list-style:none;margin:0;padding:0;font:12px/1.5 ui-monospace,Menlo,monospace;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.jlog li{display:grid;grid-template-columns:18px 90px minmax(0,1fr);gap:6px;padding:3px 8px;border-bottom:1px solid var(--line)}
+.jlog li:last-child{border:0}.jlog .k{color:var(--mute)}.jlog .u{overflow-wrap:anywhere;color:var(--mute)}.jlog li.bad .u{color:var(--ko)}
 .addrow{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .addrow input{flex:1 1 180px}
 table{width:100%;border-collapse:collapse;font-size:13px}
@@ -79,8 +92,11 @@ tr.open td{background:#20232b}
     <section data-panel="people">
       <div class="addrow" style="margin-bottom:8px">
         <input id="search" placeholder="Rechercher (id, nom, couleur…)">
+        <select id="fcat" style="width:auto" aria-label="Filtrer par catégorie"><option value="">Toutes les catégories</option><option>cams</option><option>live</option><option>roulette</option></select>
         <button id="addP">+ Ajouter une personne</button>
+        <button id="checkAll" class="primary">Vérifier les vidéos</button>
       </div>
+      <div class="muted" id="checkSum" style="margin-bottom:8px"></div>
       <div style="overflow:auto"><table id="people"></table></div>
     </section>
     <section data-panel="general" hidden>
@@ -140,12 +156,13 @@ function pasteList(t){
 // ---------- Éditeur de liste d'éléments (catégorie ou personne) ----------
 function elsHtml(path, list){
   list = Array.isArray(list) ? list : [];
-  return `<div class="els">${list.map((e, i) => `<span class="el${elSp(e) ? ' sp' : ''}">${esc(elName(e))}
-      <label title="Existe aussi en version special"><input type="checkbox" data-act="sp" data-path="${path}" data-i="${i}" ${elSp(e) ? 'checked' : ''}>special</label>
+  return `<div class="els">${list.map((e, i) => `<span class="el${elSp(e) ? ' sp' : ''}" data-path="${path}" data-i="${i}">
+      <span class="grip" title="Glisser pour réordonner" aria-hidden="true">⠿</span>
+      <button class="star" data-act="sp" data-path="${path}" data-i="${i}" aria-pressed="${elSp(e)}" title="Existe aussi en version special">${elSp(e) ? '★' : '☆'}</button>
+      <input data-eln="${path}" data-i="${i}" value="${esc(elName(e))}" size="${Math.max(4, elName(e).length + 1)}" aria-label="Nom de la vidéo">
       <button data-act="rm" data-path="${path}" data-i="${i}" aria-label="Retirer ${esc(elName(e))}">✕</button></span>`).join('') || '<span class="muted">aucun élément</span>'}</div>
     <div class="addrow"><input data-add="${path}" placeholder="nom, ou colle une liste (JSON ou une par ligne)">
-      <button class="mini" data-act="add" data-path="${path}">Ajouter</button>
-      ${list.length ? `<button class="mini" data-act="sort" data-path="${path}">Trier A→Z</button><button class="mini del" data-act="clear" data-path="${path}">Vider</button>` : ''}</div>`;
+      <button class="mini" data-act="add" data-path="${path}">Ajouter</button></div>`;
 }
 // path : "cat:live" ou "p:3" (index de personne)
 function listAt(path, create){
@@ -198,12 +215,101 @@ function avatar(p){
   return `<span class="av" title="${esc(src)}">${src ? `<img src="${esc(src)}" alt="" onerror="this.replaceWith(document.createTextNode('${esc(initialsOf(p)).replace(/'/g, '')}'))">` : esc(initialsOf(p))}</span>`;
 }
 function matches(p, q){ return !q || [p.id, p.label, colorStr(p.color), catOf(p)].join(' ').toLowerCase().includes(q); }
+// ---------- Vérification des vidéos sur le CDN (mêmes URL que le lecteur) ----------
+const checks = new WeakMap();   // personne → {st, res:[{kind, name, url, ok}]}
+const seg = s => String(s).split('/').map(encodeURIComponent).join('/');
+const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
+function urlsFor(o){
+  const pid = String(o.id ?? '').trim(), cat = catOf(o), s = C[cat] || {}, liveLike = cat !== 'cams';
+  const fill = (t, el) => t.replace(/\{\{\s*(id|element)\s*\}\}/g, (_, k) => seg(k === 'id' ? pid : el));
+  const u = fixUrl(String(s.url || '').trim());
+  const idleSpec = o.idle ?? s.idle;
+  const n = Array.isArray(idleSpec) ? 0 : (Number.isFinite(+idleSpec) && idleSpec !== '' && idleSpec != null ? Math.max(0, Math.floor(+idleSpec)) : 4);
+  let pat = String(o.idleName ?? s.idleName ?? (liveLike ? 'idle_{{n}}' : 'idle/idle-{{n}}'));
+  let iu = fixUrl(String(o.idleUrl ?? s.idleUrl ?? '').trim());
+  if (iu && !/\{\{\s*element\s*\}\}/.test(iu) && /\{\{\s*n\s*\}\}/.test(iu)) { const c = iu.lastIndexOf('/'); pat = iu.slice(c + 1).replace(/\.mp4$/i, ''); iu = iu.slice(0, c + 1) + '{{element}}.mp4'; }
+  const idles = Array.isArray(idleSpec) ? idleSpec.map(String) : Array.from({length: n}, (_, k) => pat.replace(/\{\{\s*n\s*\}\}/g, k + 1));
+  const list = (Array.isArray(o.elements) && o.elements.length ? o.elements : s.elements) || [];
+  const els = list.map(e => ({name: elName(e), sp: elSp(e)})).filter(e => e.name);
+  const sep = String(o.specialSeparator ?? s.specialSeparator ?? (liveLike ? '_' : '-')), sfx = sep + String(C.special?.suffix ?? C.specialSuffix ?? 'special');
+  const spOn = els.some(e => e.sp) && o.special !== false;
+  const out = [], it = iu || u;
+  if (!u) return out;
+  for (const x of idles) out.push({kind: 'idle', name: x, url: fill(it, x)});
+  for (const e of els) out.push({kind: 'vidéo', name: e.name, url: fill(u, e.name)});
+  if (spOn) {
+    for (const e of els) if (e.sp) out.push({kind: 'special', name: e.name + sfx, url: fill(u, e.name + sfx)});
+    if (o.idleSpecial ?? s.idleSpecial ?? true) for (const x of idles) out.push({kind: 'idle special', name: x + sfx, url: fill(it, x + sfx)});
+    for (const t of [o.specialOn ?? s.specialOn, o.specialOff ?? s.specialOff].map(x => String(x || '').trim()).filter(Boolean)) out.push({kind: 'transition', name: t, url: fill(u, t)});
+  }
+  return out;
+}
+// Existence d'une vidéo : on lit seulement ses métadonnées (marche en local, sans CORS)
+function probe(url, ms = 9000){
+  return new Promise(res => {
+    const v = document.createElement('video'); let done = false;
+    const end = ok => { if (done) return; done = true; clearTimeout(t); v.removeAttribute('src'); v.load(); res(ok); };
+    const t = setTimeout(() => end(false), ms);
+    v.muted = true; v.preload = 'metadata'; v.onloadedmetadata = () => end(true); v.onerror = () => end(false); v.src = url;
+  });
+}
+const ST = {ok: '✓ OK', partial: '◐ Partiel', ko: '✕ Erreur', run: '… en cours'};
+function stBadge(p){
+  const c = checks.get(p); if (!c) return '<span class="st none">—</span>';
+  const okN = c.res.filter(r => r.ok === true).length;
+  return `<button class="st ${c.st}" data-act="toggle" data-i="${C.ids.indexOf(p)}" title="Voir le journal">${ST[c.st]}${c.st !== 'run' && c.st !== 'ok' ? ` ${okN}/${c.res.length}` : ''}</button>`;
+}
+function journal(p){
+  const c = checks.get(p);
+  if (!c) return '<div class="muted">Pas encore vérifiée.</div>';
+  if (!c.res.length) return '<div class="muted">Aucune URL à tester (catégorie sans url ?).</div>';
+  const rows = [...c.res].sort((a, b) => (a.ok === false ? 0 : a.ok == null ? 1 : 2) - (b.ok === false ? 0 : b.ok == null ? 1 : 2));
+  return `<ul class="jlog">${rows.map(r => `<li class="${r.ok === false ? 'bad' : ''}"><span>${r.ok == null ? '…' : r.ok ? '✓' : '✕'}</span><span class="k">${esc(r.kind)}</span><span><b>${esc(r.name)}</b> <span class="u">${esc(r.url)}</span></span></li>`).join('')}</ul>`;
+}
+const refreshRow = p => { const i = C.ids.indexOf(p); if (opened.has(i)) renderPeople(); else { const td = document.querySelector(`[data-st="${i}"]`); if (td) td.innerHTML = stBadge(p); } };
+let checking = false, stopCheck = false;
+async function runCheck(people){
+  checking = true; stopCheck = false; $('checkAll').textContent = 'Arrêter';
+  const jobs = [];
+  for (const p of people) {
+    const c = {st: 'run', res: urlsFor(p).map(r => ({...r, ok: null}))}; checks.set(p, c); refreshRow(p);
+    if (!c.res.length) { c.st = 'ko'; refreshRow(p); continue; }
+    let left = c.res.length;
+    for (const r of c.res) jobs.push(async () => {
+      r.ok = await probe(r.url);
+      if (--left === 0) { const n = c.res.filter(x => x.ok).length; c.st = n === c.res.length ? 'ok' : n ? 'partial' : 'ko'; }
+      refreshRow(p);
+    });
+  }
+  let k = 0;
+  await Promise.all(Array.from({length: 6}, async () => { while (k < jobs.length && !stopCheck) await jobs[k++](); }));
+  for (const p of people) { const c = checks.get(p); if (c.st === 'run') { c.res.forEach(r => { if (r.ok == null) r.ok = undefined; }); c.st = 'run'; checks.delete(p); refreshRow(p); } }
+  checking = false; $('checkAll').textContent = 'Vérifier les vidéos';
+  const all = C.ids.map(p => checks.get(p)).filter(Boolean), cnt = s => all.filter(c => c.st === s).length;
+  $('checkSum').innerHTML = all.length ? `Dernière vérification : <b style="color:var(--ok)">${cnt('ok')} OK</b> · <b style="color:#ffcf6b">${cnt('partial')} partielle(s)</b> · <b style="color:var(--ko)">${cnt('ko')} en erreur</b>${stopCheck ? ' (arrêtée)' : ''} — clique sur un état pour voir son journal. <button class="mini" id="copyLog">Copier les vidéos en erreur</button>` : '';
+}
+$('checkAll').onclick = () => {
+  if (checking) { stopCheck = true; return; }
+  const q = $('search').value.trim().toLowerCase(), fc = $('fcat').value;
+  runCheck(C.ids.filter(p => p.id && matches(p, q) && (!fc || catOf(p) === fc)));
+};
+document.addEventListener('click', e => {
+  if (e.target.id !== 'copyLog') return;
+  const txt = C.ids.flatMap(p => (checks.get(p)?.res || []).filter(r => r.ok === false).map(r => `${p.label || p.id}\t${r.kind}\t${r.name}\t${r.url}`)).join('\n');
+  navigator.clipboard.writeText(txt || '(aucune vidéo en erreur)').then(() => blink(e.target, 'Copié ✓'));
+});
+let sortK = '', sortD = 1;   // tri du tableau (clic sur un en-tête : croissant, décroissant, ordre du fichier)
+const vidCount = p => Array.isArray(p.elements) && p.elements.length ? p.elements.length : (C[catOf(p)]?.elements || []).length;
+const sortVal = (p, k) => k === 'st' ? ({ko: 0, partial: 1, run: 2, ok: 3}[checks.get(p)?.st] ?? 4) : k === 'cat' ? catOf(p) : k === 'videos' ? vidCount(p) : k === 'idle' ? (Array.isArray(p.idle) ? p.idle.length : +(p.idle ?? C[catOf(p)]?.idle ?? 4)) : k === 'color' ? colorStr(p.color) || '\uffff' : (p[k] ?? '');
 function renderPeople(){
   const q = $('search').value.trim().toLowerCase();
   $('pcount').textContent = C.ids.length;
-  $('people').innerHTML = `<thead><tr><th></th><th>id</th><th>Nom</th><th>Catégorie</th><th>idle</th><th>Couleur</th><th>Vidéos</th><th></th></tr></thead><tbody>` +
-    C.ids.map((p, i) => {
-      if (!matches(p, q)) return '';
+  const fc = $('fcat').value, H = (k, lab) => `<th data-sort="${k}" class="${sortK === k ? 'on' : ''}">${lab} ${sortK === k ? (sortD > 0 ? '▲' : '▼') : ''}</th>`;
+  const order = C.ids.map((p, i) => i).filter(i => matches(C.ids[i], q) && (!fc || catOf(C.ids[i]) === fc));
+  if (sortK) order.sort((a, b) => { const x = sortVal(C.ids[a], sortK), y = sortVal(C.ids[b], sortK); return sortD * (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, {numeric: true})) || a - b; });
+  $('people').innerHTML = `<thead><tr><th></th>${H('id', 'id')}${H('label', 'Nom')}${H('cat', 'Catégorie')}${H('idle', 'idle')}${H('color', 'Couleur')}${H('videos', 'Vidéos')}${H('st', 'État')}<th></th></tr></thead><tbody>` +
+    order.map(i => { const p = C.ids[i];
+      {
       const own = Array.isArray(p.elements) ? p.elements.length : 0, catEls = (C[catOf(p)]?.elements || []).length;
       const row = `<tr class="${opened.has(i) ? 'open' : ''}">
         <td>${avatar(p)}</td>
@@ -213,17 +319,19 @@ function renderPeople(){
         <td class="num"><input data-p="${i}" data-k="idle" value="${esc(idleStr(p.idle))}" placeholder="${esc(idleStr(C[catOf(p)]?.idle) || '4')}"></td>
         <td>${colorSelect(`data-p="${i}" data-k="color" aria-label="Couleur"`, colorStr(p.color))}</td>
         <td class="muted">${own || catEls}</td>
-        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button> <button class="mini del" data-act="delp" data-i="${i}" title="Supprimer">✕</button></td></tr>`;
+        <td data-st="${i}">${stBadge(p)}</td>
+        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button></td></tr>`;
       if (!opened.has(i)) return row;
       const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
       const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
-      return row + `<tr class="open"><td colspan="8"><div class="more">
+      return row + `<tr class="open"><td colspan="9"><div class="more">
         <div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', '')}${f('Transition OFF', 'specialOff', '')}
         ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (special: false = jamais)', 'special')}</div>
         <div class="muted" style="margin-top:8px">Vidéos propres à cette personne (remplacent celles de la catégorie si la liste n'est pas vide)</div>${elsHtml('p:' + i, p.elements)}
         ${!own && catEls ? `<button class="mini" data-act="copycat" data-i="${i}">Partir des vidéos de la catégorie</button>` : ''}
+        <div class="jhead"><strong>Journal des vidéos</strong> <button class="mini" data-act="check1" data-i="${i}">Vérifier cette personne</button></div>${journal(p)}
       </div></td></tr>`;
-    }).join('') + '</tbody>';
+    }}).join('') + '</tbody>';
 }
 
 // ---------- Génération du fichier ----------
@@ -272,7 +380,11 @@ function renderAll(){ renderGeneral(); renderCats(); renderPeople(); refreshOut(
 // ---------- Modifications ----------
 document.addEventListener('input', e => {
   const t = e.target, d = t.dataset;
-  if (d.g) {
+  if (d.eln) {   // renommer une vidéo existante (sans re-rendu, pour garder le curseur)
+    const L = listAt(d.eln), k = +d.i, n = t.value.trim().replace(/\.mp4$/i, '');
+    t.size = Math.max(4, t.value.length + 1);
+    if (n) L[k] = mkEl(n, elSp(L[k]));
+  } else if (d.g) {
     const v = t.value;
     if (d.g === 'unlock') put(C, 'unlock', v.split(/[\s,]+/).filter(Boolean));
     else if (d.g === 'loyaltyEmojis') put(C, 'loyaltyEmojis', v.split('\n').map(x => x.trim()).filter(Boolean));
@@ -293,7 +405,7 @@ document.addEventListener('input', e => {
     }
     else if (d.tri) put(p, k, triVal(t.value));
     else put(p, k, k === 'id' ? t.value.trim() : t.value);
-  } else if (t.id === 'search') { renderPeople(); return; }
+  } else if (t.id === 'search' || t.id === 'fcat') { renderPeople(); return; }
   else return;
   refreshOut();
 });
@@ -301,22 +413,45 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, i = +b.dataset.i, path = b.dataset.path;
-  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), b.checked); }
+  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), !elSp(L[i])); }
   else if (a === 'rm') listAt(path).splice(i, 1);
   else if (a === 'add') {
     const inp = document.querySelector(`[data-add="${path}"]`), L = listAt(path, true), have = new Set(L.map(elName));
     for (const n of pasteList(inp.value)) if (!have.has(n)) { L.push(n); have.add(n); }
     inp.value = '';
   }
-  else if (a === 'sort') listAt(path).sort((x, y) => elName(x).localeCompare(elName(y), undefined, {numeric: true}));
-  else if (a === 'clear') { if (!confirm('Vider cette liste de vidéos ?')) return; const [k, key] = path.split(':'); delete (k === 'cat' ? C[key] : C.ids[+key]).elements; }
   else if (a === 'addcat') C[b.dataset.k] = {url: '', idle: 3, elements: []};
   else if (a === 'toggle') { opened.has(i) ? opened.delete(i) : opened.add(i); renderPeople(); return; }
-  else if (a === 'delp') { if (!confirm(`Supprimer ${C.ids[i].label || C.ids[i].id} ?`)) return; C.ids.splice(i, 1); opened.clear(); }
+  else if (a === 'check1') { if (!checking) runCheck([C.ids[i]]); return; }
   else if (a === 'copycat') C.ids[i].elements = JSON.parse(JSON.stringify(C[catOf(C.ids[i])]?.elements || []));
   else return;
   renderAll();
 });
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-sort]'); if (!th) return;
+  const k = th.dataset.sort;
+  if (sortK !== k) { sortK = k; sortD = 1; } else if (sortD > 0) sortD = -1; else sortK = '';
+  renderPeople();
+});
+// Glisser-déposer des vidéos (par la poignée ⠿), au sein d'une même liste
+let dragEl = null;
+document.addEventListener('pointerdown', e => { const g = e.target.closest('.grip'); if (g) g.parentElement.draggable = true; });
+document.addEventListener('dragstart', e => { dragEl = e.target.closest('.el'); if (!dragEl) return; dragEl.classList.add('drag'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', ''); });
+const clearOver = () => document.querySelectorAll('.el.over').forEach(x => x.classList.remove('over', 'after'));
+document.addEventListener('dragover', e => {
+  const o = e.target.closest('.el'); if (!dragEl || !o || o.dataset.path !== dragEl.dataset.path) return;
+  e.preventDefault(); clearOver();
+  const r = o.getBoundingClientRect(); o.classList.add('over'); if (e.clientY > r.top + r.height / 2) o.classList.add('after');
+});
+document.addEventListener('drop', e => {
+  const o = e.target.closest('.el.over'); if (!dragEl || !o) return;
+  e.preventDefault();
+  const L = listAt(o.dataset.path), from = +dragEl.dataset.i;
+  let to = +o.dataset.i + (o.classList.contains('after') ? 1 : 0); if (from < to) to--;
+  const [m] = L.splice(from, 1); L.splice(to, 0, m);
+  renderAll();
+});
+document.addEventListener('dragend', () => { if (dragEl) { dragEl.classList.remove('drag'); dragEl.draggable = false; } dragEl = null; clearOver(); });
 document.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
   document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
