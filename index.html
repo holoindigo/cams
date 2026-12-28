@@ -657,7 +657,7 @@ document.addEventListener('keydown', unmute);
 // ---------- Modes ----------
 // Nom réel d'une vidéo : la variante si elle est activée et que cette vidéo en a une
 const vname = name => (variantOn && variant && (!variant.only || variant.only.has(name)))
-  ? variant.file.replace(/\{\{\s*element\s*\}\}/g, name) : name;
+  ? (variant.alt && variant.alt.get(name)) || variant.file.replace(/\{\{\s*element\s*\}\}/g, name) : name;
 function playIdle(){
   if (!idles.length) { playElement(Math.max(idx, 0)); return; }   // "idle": 0 → pas d'attente, l'élément tourne en boucle
   mode = 'idle'; idx = -1; play(iurl(vname(idles[idleN]))); ui();
@@ -902,15 +902,17 @@ const idleList = (v, pat) => Array.isArray(v) ? clean(v) : Array.from({length: v
 const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
 
 function parseEls(list){
-  const names = [], special = [];
+  const names = [], special = [], alt = new Map();
   for (const x of (Array.isArray(list) ? list : [])) {
     const o = x && typeof x === 'object' ? x : {name: x};
     const n = String(o.name ?? o.element ?? '').trim();
     if (!n) continue;
     names.push(n);
     if (o.special) special.push(n);
+    // "special": "autre_nom" → la version special de cette vidéo porte un nom à part
+    if (typeof o.special === 'string' && o.special.trim()) alt.set(n, o.special.trim().replace(/\.mp4$/i, ''));
   }
-  return {names, special};
+  return {names, special, alt};
 }
 function parseConfig(j){
   // Trois catégories : cams (par défaut), live ("live": true) et roulette ("roulette": true, mêmes règles que live)
@@ -961,7 +963,7 @@ function parseConfig(j){
     // Vidéos de transition jouées quand on active / désactive le mode special
     const tOn = String(o.specialOn ?? s.specialOn ?? '').trim(), tOff = String(o.specialOff ?? s.specialOff ?? '').trim();
     const variant = only.size && o.special !== false
-      ? {label: String(sp.label ?? j.specialLabel ?? 'Special'), file: '{{element}}' + sep + suffix, only, on: tOn, off: tOff,
+      ? {label: String(sp.label ?? j.specialLabel ?? 'Special'), file: '{{element}}' + sep + suffix, alt: E.alt, only, on: tOn, off: tOff,
          // "specialOnly" : flamme éteinte → seules les vidéos special sont dans les pastilles ; allumée → toutes (live par défaut)
          lock: (o.specialOnly ?? s.specialOnly ?? liveLike) ? new Set(E.special) : null}
       : null;

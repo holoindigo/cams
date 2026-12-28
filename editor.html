@@ -13,8 +13,15 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-app
 header{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 16px;background:#101116ee;border-bottom:1px solid var(--line);backdrop-filter:blur(8px)}
 header h1{font-size:17px;margin:0 12px 0 0}
 #status{color:var(--mute);font-size:12px;flex:1 1 200px}
-.wrap{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px;padding:16px;max-width:1600px;margin:0 auto}
-@media(max-width:1000px){.wrap{grid-template-columns:1fr}}
+.wrap{padding:16px;max-width:1200px;margin:0 auto;transition:margin .2s}
+@media(min-width:1300px){body.drawer-open .wrap{margin-right:580px;margin-left:16px}}
+#drawer{position:fixed;top:var(--hh,56px);right:0;bottom:0;width:min(560px,100vw);z-index:10;background:var(--card);border-left:1px solid var(--line);box-shadow:-12px 0 40px rgba(0,0,0,.45);overflow:auto;padding:0 18px 24px}
+.dhead{position:sticky;top:0;z-index:1;display:flex;align-items:center;gap:12px;padding:14px 0;background:var(--card);border-bottom:1px solid var(--line);margin-bottom:12px}
+.dhead .av{width:48px;height:48px}
+.dhead h2{margin:0;font-size:17px}
+.dhead .x{margin-left:auto}
+.dsec{margin:16px 0}.dsec>h3{font-size:13px;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+tr.cur td{background:#20232b}
 section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:14px}
 h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
 h2 small{color:var(--mute);font-weight:400}
@@ -34,13 +41,18 @@ button.del{color:var(--ko)}
 .els{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .els{flex-direction:column;align-items:flex-start}
 .el{display:inline-flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;padding:2px 4px;font:12px ui-monospace,Menlo,monospace;background:var(--bg)}
-.el.sp{border-color:rgba(255,150,60,.7)}
 .el.drag{opacity:.4}.el.over{box-shadow:0 -2px 0 var(--acc)}.el.over.after{box-shadow:0 2px 0 var(--acc)}
 .el .grip{cursor:grab;color:var(--mute);padding:0 4px;user-select:none;font-size:14px;line-height:1}
 .el input{border:0;background:transparent;padding:3px 4px;width:auto;font:inherit;color:inherit}
 .el input:focus{background:#262933;outline:none;border-radius:4px}
 .el button{min-height:24px;padding:0 6px;border:0;background:transparent;color:var(--mute);font-size:15px}
 .el button.star[aria-pressed=true]{color:#ffa94d}
+.el .alt{border-left:1px dashed var(--line);border-radius:0;color:#ffb37a}
+.el.ro{padding:4px 10px}
+.el.s-ok{border-color:rgba(62,207,142,.6);background:#15241e}.el.s-partial{border-color:rgba(255,207,107,.6);background:#262114}.el.s-ko{border-color:rgba(255,93,108,.65);background:#2a161a}.el.s-run{border-style:dashed}.el.s-stale{border-style:dashed}
+.el .dot{width:8px;height:8px;border-radius:50%;flex:none;margin:0 2px;background:#555}
+.el.s-ok .dot{background:var(--ok)}.el.s-partial .dot{background:#ffcf6b}.el.s-ko .dot{background:var(--ko)}.el.s-none .dot,.el.s-stale .dot{background:transparent;box-shadow:inset 0 0 0 1px #666}
+.st.stale{background:#262933;color:#c9ced8}
 th[data-sort]{cursor:pointer;user-select:none;white-space:nowrap}th[data-sort]:hover{color:var(--ink)}
 th[data-sort].on{color:var(--ink)}
 .st{display:inline-flex;align-items:center;gap:4px;font:600 12px system-ui;border-radius:99px;padding:2px 8px;white-space:nowrap;border:0;min-height:0;cursor:pointer}
@@ -62,14 +74,10 @@ td input[data-k=idle]{min-width:56px}td input[data-k=id]{min-width:84px}td input
 .colsel{display:flex;align-items:center;gap:6px}
 .sw{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px rgba(255,255,255,.4);background:repeating-linear-gradient(45deg,#444 0 3px,#2a2a2a 3px 6px)}
 td.num{width:70px}
-tr.open td{background:#20232b}
-.more{padding:10px;background:#181a20;border-radius:8px}
 .tabs{display:flex;gap:4px;margin-bottom:10px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--mute);min-height:38px}
 .tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .tabs small{font-weight:400;color:var(--mute)}
-.out{position:sticky;top:64px;align-self:start}
-.out pre{margin:0;max-height:calc(100vh - 150px);overflow:auto;background:#0f1014;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.45 ui-monospace,Menlo,monospace;white-space:pre}
 .warn{font-size:12px;color:#ffcf6b;margin:0 0 8px;padding:0 0 0 16px}
 .warn:empty{display:none}
 .muted{color:var(--mute);font-size:12px}
@@ -96,6 +104,7 @@ tr.open td{background:#20232b}
         <button id="addP">+ Ajouter une personne</button>
         <button id="checkAll" class="primary">Vérifier les vidéos</button>
       </div>
+      <ul class="warn" id="warn"></ul>
       <div class="muted" id="checkSum" style="margin-bottom:8px"></div>
       <div style="overflow:auto"><table id="people"></table></div>
     </section>
@@ -106,14 +115,8 @@ tr.open td{background:#20232b}
       <div id="cats"></div>
     </section>
   </div>
-  <div class="out">
-    <section>
-      <h2>cams.js généré <small>mis à jour en direct</small></h2>
-      <ul class="warn" id="warn"></ul>
-      <pre id="code"></pre>
-    </section>
-  </div>
 </div>
+<aside id="drawer" hidden aria-label="Détails de la personne"></aside>
 
 <script src="cams.js"></script>
 <script>
@@ -122,13 +125,13 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const CATS = ['cams', 'live', 'roulette'];
 let C = {};
-const opened = new Set();          // personnes dépliées
+let cur = null;                    // personne ouverte dans le volet
 
 // ---------- Lecture d'un cams.js (window.CAMS = {...};) ----------
 function load(cfg, from){
   C = JSON.parse(JSON.stringify(cfg || {}));
   C.ids = (Array.isArray(C.ids) ? C.ids : []).map(x => typeof x === 'object' && x ? {...x, id: String(x.id ?? '')} : {id: String(x)});
-  opened.clear();
+  cur = null;
   $('status').textContent = from;
   renderAll();
 }
@@ -145,7 +148,10 @@ const triVal = s => s === 'true' ? true : s === 'false' ? false : undefined;
 function put(obj, k, v){ if (v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete obj[k]; else obj[k] = v; }
 const elName = e => typeof e === 'object' && e ? String(e.name ?? e.element ?? '') : String(e);
 const elSp = e => !!(typeof e === 'object' && e && e.special);
-const mkEl = (name, sp) => sp ? {name, special: true} : name;
+// "special": true → nom + séparateur + suffixe ; "special": "autre_nom" → la version special porte ce nom-là
+const elAlt = e => e && typeof e === 'object' && typeof e.special === 'string' ? e.special.trim() : '';
+const mkEl = (name, sp, alt = '') => alt ? {name, special: alt} : sp ? {name, special: true} : name;
+const sfxOf = o => { const k = catOf(o), s = C[k] || {}; return String(o.specialSeparator ?? s.specialSeparator ?? (k === 'cams' ? '-' : '_')) + String(C.special?.suffix ?? C.specialSuffix ?? 'special'); };
 // Liste collée : JSON (["a.mp4", …]) ou une par ligne / virgule ; « .mp4 » retiré
 function pasteList(t){
   let a;
@@ -154,16 +160,22 @@ function pasteList(t){
 }
 
 // ---------- Éditeur de liste d'éléments (catégorie ou personne) ----------
-function elsHtml(path, list){
+function elsHtml(path, list, stOf){
   list = Array.isArray(list) ? list : [];
-  return `<div class="els">${list.map((e, i) => `<span class="el${elSp(e) ? ' sp' : ''}" data-path="${path}" data-i="${i}">
-      <span class="grip" title="Glisser pour réordonner" aria-hidden="true">⠿</span>
+  const [kind, key] = path.split(':'), owner = kind === 'cat' ? ({cams: {}, live: {live: true}, roulette: {roulette: true}})[key] : C.ids[+key];
+  const sfx = sfxOf(owner || {});
+  return `<div class="els">${list.map((e, i) => { const n = elName(e), st = stOf ? stOf(n) : '';
+    return `<span class="el${st ? ' s-' + st : ''}" data-path="${path}" data-i="${i}"${stOf ? ` data-elst="${esc(n)}"` : ''}>
+      <span class="grip" title="Glisser pour réordonner" aria-hidden="true">⠿</span>${stOf ? '<span class="dot"></span>' : ''}
       <button class="star" data-act="sp" data-path="${path}" data-i="${i}" aria-pressed="${elSp(e)}" title="Existe aussi en version special">${elSp(e) ? '★' : '☆'}</button>
-      <input data-eln="${path}" data-i="${i}" value="${esc(elName(e))}" size="${Math.max(4, elName(e).length + 1)}" aria-label="Nom de la vidéo">
-      <button data-act="rm" data-path="${path}" data-i="${i}" aria-label="Retirer ${esc(elName(e))}">✕</button></span>`).join('') || '<span class="muted">aucun élément</span>'}</div>
+      <input data-eln="${path}" data-i="${i}" value="${esc(n)}" size="${Math.max(4, n.length + 1)}" aria-label="Nom de la vidéo">
+      ${elSp(e) ? `<input class="alt" data-alt="${path}" data-i="${i}" value="${esc(elAlt(e))}" placeholder="${esc(n + sfx)}" size="${Math.max(6, (elAlt(e) || n + sfx).length + 1)}" title="Nom de la version special (vide = ${esc(n + sfx)})" aria-label="Nom de la version special">` : ''}
+      <button data-act="rm" data-path="${path}" data-i="${i}" aria-label="Retirer ${esc(n)}">✕</button></span>`; }).join('') || '<span class="muted">aucun élément</span>'}</div>
     <div class="addrow"><input data-add="${path}" placeholder="nom, ou colle une liste (JSON ou une par ligne)">
       <button class="mini" data-act="add" data-path="${path}">Ajouter</button></div>`;
 }
+// Pastilles en lecture seule (vidéos d'attente, vidéos héritées de la catégorie), avec leur état
+const roPills = (names, stOf) => `<div class="els">${names.map(n => `<span class="el ro s-${stOf(n)}" data-elst="${esc(n)}"><span class="dot"></span>${esc(n)}</span>`).join('') || '<span class="muted">aucune</span>'}</div>`;
 // path : "cat:live" ou "p:3" (index de personne)
 function listAt(path, create){
   const [kind, key] = path.split(':');
@@ -216,7 +228,8 @@ function avatar(p){
 }
 function matches(p, q){ return !q || [p.id, p.label, colorStr(p.color), catOf(p)].join(' ').toLowerCase().includes(q); }
 // ---------- Vérification des vidéos sur le CDN (mêmes URL que le lecteur) ----------
-const checks = new WeakMap();   // personne → {st, res:[{kind, name, url, ok}]}
+// État par URL, gardé pendant la session : une URL déjà OK n'est jamais retestée, les autres le sont à chaque vérification
+const urlSt = new Map();   // url → true | false | 'run'
 const seg = s => String(s).split('/').map(encodeURIComponent).join('/');
 const fixUrl = u => (/^[\w-]+(\.[\w-]+)+(\/|$)/.test(u) ? 'https://' + u : u);
 function urlsFor(o){
@@ -230,19 +243,18 @@ function urlsFor(o){
   if (iu && !/\{\{\s*element\s*\}\}/.test(iu) && /\{\{\s*n\s*\}\}/.test(iu)) { const c = iu.lastIndexOf('/'); pat = iu.slice(c + 1).replace(/\.mp4$/i, ''); iu = iu.slice(0, c + 1) + '{{element}}.mp4'; }
   const idles = Array.isArray(idleSpec) ? idleSpec.map(String) : Array.from({length: n}, (_, k) => pat.replace(/\{\{\s*n\s*\}\}/g, k + 1));
   const list = (Array.isArray(o.elements) && o.elements.length ? o.elements : s.elements) || [];
-  const els = list.map(e => ({name: elName(e), sp: elSp(e)})).filter(e => e.name);
-  const sep = String(o.specialSeparator ?? s.specialSeparator ?? (liveLike ? '_' : '-')), sfx = sep + String(C.special?.suffix ?? C.specialSuffix ?? 'special');
-  const spOn = els.some(e => e.sp) && o.special !== false;
+  const els = list.map(e => ({name: elName(e), sp: elSp(e), alt: elAlt(e)})).filter(e => e.name);
+  const sfx = sfxOf(o), spOn = els.some(e => e.sp) && o.special !== false;
   const out = [], it = iu || u;
-  if (!u) return out;
-  for (const x of idles) out.push({kind: 'idle', name: x, url: fill(it, x)});
-  for (const e of els) out.push({kind: 'vidéo', name: e.name, url: fill(u, e.name)});
+  if (!pid || !u) return {rows: out, idles, els};
+  for (const x of idles) out.push({kind: 'idle', el: x, name: x, url: fill(it, x)});
+  for (const e of els) out.push({kind: 'vidéo', el: e.name, name: e.name, url: fill(u, e.name)});
   if (spOn) {
-    for (const e of els) if (e.sp) out.push({kind: 'special', name: e.name + sfx, url: fill(u, e.name + sfx)});
-    if (o.idleSpecial ?? s.idleSpecial ?? true) for (const x of idles) out.push({kind: 'idle special', name: x + sfx, url: fill(it, x + sfx)});
-    for (const t of [o.specialOn ?? s.specialOn, o.specialOff ?? s.specialOff].map(x => String(x || '').trim()).filter(Boolean)) out.push({kind: 'transition', name: t, url: fill(u, t)});
+    for (const e of els) if (e.sp) { const sn = e.alt || e.name + sfx; out.push({kind: 'special', el: e.name, name: sn, url: fill(u, sn)}); }
+    if (o.idleSpecial ?? s.idleSpecial ?? true) for (const x of idles) out.push({kind: 'idle special', el: x, name: x + sfx, url: fill(it, x + sfx)});
+    for (const t of [o.specialOn ?? s.specialOn, o.specialOff ?? s.specialOff].map(x => String(x || '').trim()).filter(Boolean)) out.push({kind: 'transition', el: t, name: t, url: fill(u, t)});
   }
-  return out;
+  return {rows: out, idles, els};
 }
 // Existence d'une vidéo : on lit seulement ses métadonnées (marche en local, sans CORS)
 function probe(url, ms = 9000){
@@ -253,40 +265,56 @@ function probe(url, ms = 9000){
     v.muted = true; v.preload = 'metadata'; v.onloadedmetadata = () => end(true); v.onerror = () => end(false); v.src = url;
   });
 }
-const ST = {ok: '✓ OK', partial: '◐ Partiel', ko: '✕ Erreur', run: '… en cours'};
+// État d'un groupe d'URL : ok, partial, ko, run (en cours), stale (modifié depuis : à revérifier), none (jamais vérifié)
+function stateOf(rows){
+  const s = rows.map(r => urlSt.get(r.url));
+  if (!rows.length || s.every(x => x === undefined)) return 'none';
+  if (s.includes('run')) return 'run';
+  if (s.includes(undefined)) return 'stale';
+  const ok = s.filter(x => x === true).length;
+  return ok === s.length ? 'ok' : ok ? 'partial' : 'ko';
+}
+const personState = p => stateOf(urlsFor(p).rows);
+const ST = {ok: '✓ OK', partial: '◐ Partiel', ko: '✕ Erreur', run: '… en cours', stale: '↻ À revérifier', none: '—'};
 function stBadge(p){
-  const c = checks.get(p); if (!c) return '<span class="st none">—</span>';
-  const okN = c.res.filter(r => r.ok === true).length;
-  return `<button class="st ${c.st}" data-act="toggle" data-i="${C.ids.indexOf(p)}" title="Voir le journal">${ST[c.st]}${c.st !== 'run' && c.st !== 'ok' ? ` ${okN}/${c.res.length}` : ''}</button>`;
+  const rows = urlsFor(p).rows, st = stateOf(rows), i = C.ids.indexOf(p);
+  if (st === 'none') return `<button class="st none" data-act="open" data-i="${i}">—</button>`;
+  const ok = rows.filter(r => urlSt.get(r.url) === true).length;
+  return `<button class="st ${st}" data-act="open" data-i="${i}" title="Voir le détail">${ST[st]}${st === 'partial' || st === 'ko' ? ` ${ok}/${rows.length}` : ''}</button>`;
 }
 function journal(p){
-  const c = checks.get(p);
-  if (!c) return '<div class="muted">Pas encore vérifiée.</div>';
-  if (!c.res.length) return '<div class="muted">Aucune URL à tester (catégorie sans url ?).</div>';
-  const rows = [...c.res].sort((a, b) => (a.ok === false ? 0 : a.ok == null ? 1 : 2) - (b.ok === false ? 0 : b.ok == null ? 1 : 2));
-  return `<ul class="jlog">${rows.map(r => `<li class="${r.ok === false ? 'bad' : ''}"><span>${r.ok == null ? '…' : r.ok ? '✓' : '✕'}</span><span class="k">${esc(r.kind)}</span><span><b>${esc(r.name)}</b> <span class="u">${esc(r.url)}</span></span></li>`).join('')}</ul>`;
+  const {rows} = urlsFor(p);
+  if (!rows.length) return '<div class="muted">Aucune URL à tester (id ou url de catégorie manquant).</div>';
+  const rk = r => { const s = urlSt.get(r.url); return s === false ? 0 : s === 'run' ? 1 : s === undefined ? 2 : 3; };
+  return `<ul class="jlog">${[...rows].sort((a, b) => rk(a) - rk(b)).map(r => { const s = urlSt.get(r.url);
+    return `<li class="${s === false ? 'bad' : ''}"><span>${s === true ? '✓' : s === false ? '✕' : s === 'run' ? '…' : '·'}</span><span class="k">${esc(r.kind)}</span><span><b>${esc(r.name)}</b> <span class="u">${esc(r.url)}</span></span></li>`; }).join('')}</ul>`;
 }
-const refreshRow = p => { const i = C.ids.indexOf(p); if (opened.has(i)) renderPeople(); else { const td = document.querySelector(`[data-st="${i}"]`); if (td) td.innerHTML = stBadge(p); } };
+let raf = 0;
+const refreshStatus = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0;
+  document.querySelectorAll('td[data-st]').forEach(td => { const p = C.ids[+td.dataset.st]; if (p) td.innerHTML = stBadge(p); });
+  if (cur == null || !C.ids[cur]) return;
+  const p = C.ids[cur], {rows} = urlsFor(p);
+  document.querySelectorAll('#drawer [data-elst]').forEach(x => { x.classList.remove('s-ok', 's-partial', 's-ko', 's-run', 's-stale', 's-none'); x.classList.add('s-' + stateOf(rows.filter(r => r.el === x.dataset.elst))); });
+  const b = $('dstate'); if (b) b.innerHTML = stBadge(p);
+  const j = $('djournal'); if (j) j.innerHTML = journal(p);
+}); };
 let checking = false, stopCheck = false;
-async function runCheck(people){
+async function runCheck(people, force){
+  const todo = [...new Set(people.flatMap(p => urlsFor(p).rows.map(r => r.url)))].filter(u => force || urlSt.get(u) !== true);
+  if (!todo.length) { summary('Rien à revérifier : toutes ces vidéos sont déjà OK.'); return; }
   checking = true; stopCheck = false; $('checkAll').textContent = 'Arrêter';
-  const jobs = [];
-  for (const p of people) {
-    const c = {st: 'run', res: urlsFor(p).map(r => ({...r, ok: null}))}; checks.set(p, c); refreshRow(p);
-    if (!c.res.length) { c.st = 'ko'; refreshRow(p); continue; }
-    let left = c.res.length;
-    for (const r of c.res) jobs.push(async () => {
-      r.ok = await probe(r.url);
-      if (--left === 0) { const n = c.res.filter(x => x.ok).length; c.st = n === c.res.length ? 'ok' : n ? 'partial' : 'ko'; }
-      refreshRow(p);
-    });
-  }
+  for (const u of todo) urlSt.set(u, 'run');
+  refreshStatus();
   let k = 0;
-  await Promise.all(Array.from({length: 6}, async () => { while (k < jobs.length && !stopCheck) await jobs[k++](); }));
-  for (const p of people) { const c = checks.get(p); if (c.st === 'run') { c.res.forEach(r => { if (r.ok == null) r.ok = undefined; }); c.st = 'run'; checks.delete(p); refreshRow(p); } }
+  await Promise.all(Array.from({length: 6}, async () => { while (k < todo.length && !stopCheck) { const u = todo[k++]; urlSt.set(u, await probe(u)); refreshStatus(); } }));
+  for (const u of todo) if (urlSt.get(u) === 'run') urlSt.delete(u);   // arrêt : non testées
   checking = false; $('checkAll').textContent = 'Vérifier les vidéos';
-  const all = C.ids.map(p => checks.get(p)).filter(Boolean), cnt = s => all.filter(c => c.st === s).length;
-  $('checkSum').innerHTML = all.length ? `Dernière vérification : <b style="color:var(--ok)">${cnt('ok')} OK</b> · <b style="color:#ffcf6b">${cnt('partial')} partielle(s)</b> · <b style="color:var(--ko)">${cnt('ko')} en erreur</b>${stopCheck ? ' (arrêtée)' : ''} — clique sur un état pour voir son journal. <button class="mini" id="copyLog">Copier les vidéos en erreur</button>` : '';
+  summary(`${todo.length} vidéo(s) testée(s)${stopCheck ? ' (arrêtée)' : ''}, les autres étaient déjà OK.`);
+  refreshStatus();
+}
+function summary(note){
+  const all = C.ids.map(personState).filter(s => s !== 'none'), cnt = s => all.filter(x => x === s).length;
+  $('checkSum').innerHTML = all.length ? `<b style="color:var(--ok)">${cnt('ok')} OK</b> · <b style="color:#ffcf6b">${cnt('partial')} partielle(s)</b> · <b style="color:var(--ko)">${cnt('ko')} en erreur</b>${cnt('stale') ? ` · ${cnt('stale')} à revérifier` : ''} — ${esc(note)} <button class="mini" id="copyLog">Copier les vidéos en erreur</button>` : esc(note);
 }
 $('checkAll').onclick = () => {
   if (checking) { stopCheck = true; return; }
@@ -295,12 +323,12 @@ $('checkAll').onclick = () => {
 };
 document.addEventListener('click', e => {
   if (e.target.id !== 'copyLog') return;
-  const txt = C.ids.flatMap(p => (checks.get(p)?.res || []).filter(r => r.ok === false).map(r => `${p.label || p.id}\t${r.kind}\t${r.name}\t${r.url}`)).join('\n');
+  const txt = C.ids.flatMap(p => urlsFor(p).rows.filter(r => urlSt.get(r.url) === false).map(r => `${p.label || p.id}\t${r.kind}\t${r.name}\t${r.url}`)).join('\n');
   navigator.clipboard.writeText(txt || '(aucune vidéo en erreur)').then(() => blink(e.target, 'Copié ✓'));
 });
 let sortK = '', sortD = 1;   // tri du tableau (clic sur un en-tête : croissant, décroissant, ordre du fichier)
 const vidCount = p => Array.isArray(p.elements) && p.elements.length ? p.elements.length : (C[catOf(p)]?.elements || []).length;
-const sortVal = (p, k) => k === 'st' ? ({ko: 0, partial: 1, run: 2, ok: 3}[checks.get(p)?.st] ?? 4) : k === 'cat' ? catOf(p) : k === 'videos' ? vidCount(p) : k === 'idle' ? (Array.isArray(p.idle) ? p.idle.length : +(p.idle ?? C[catOf(p)]?.idle ?? 4)) : k === 'color' ? colorStr(p.color) || '\uffff' : (p[k] ?? '');
+const sortVal = (p, k) => k === 'st' ? ({ko: 0, partial: 1, stale: 2, run: 3, ok: 4}[personState(p)] ?? 5) : k === 'cat' ? catOf(p) : k === 'videos' ? vidCount(p) : k === 'idle' ? (Array.isArray(p.idle) ? p.idle.length : +(p.idle ?? C[catOf(p)]?.idle ?? 4)) : k === 'color' ? colorStr(p.color) || '\uffff' : (p[k] ?? '');
 function renderPeople(){
   const q = $('search').value.trim().toLowerCase();
   $('pcount').textContent = C.ids.length;
@@ -311,7 +339,7 @@ function renderPeople(){
     order.map(i => { const p = C.ids[i];
       {
       const own = Array.isArray(p.elements) ? p.elements.length : 0, catEls = (C[catOf(p)]?.elements || []).length;
-      const row = `<tr class="${opened.has(i) ? 'open' : ''}">
+      return `<tr class="${cur === i ? 'cur' : ''}">
         <td>${avatar(p)}</td>
         <td><input data-p="${i}" data-k="id" value="${esc(p.id)}"></td>
         <td><input data-p="${i}" data-k="label" value="${esc(p.label ?? '')}"></td>
@@ -320,19 +348,37 @@ function renderPeople(){
         <td>${colorSelect(`data-p="${i}" data-k="color" aria-label="Couleur"`, colorStr(p.color))}</td>
         <td class="muted">${own || catEls}</td>
         <td data-st="${i}">${stBadge(p)}</td>
-        <td style="white-space:nowrap"><button class="mini" data-act="toggle" data-i="${i}">${opened.has(i) ? 'Fermer' : 'Détails'}</button></td></tr>`;
-      if (!opened.has(i)) return row;
-      const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
-      const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
-      return row + `<tr class="open"><td colspan="9"><div class="more">
-        <div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', '')}${f('Transition OFF', 'specialOff', '')}
-        ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (special: false = jamais)', 'special')}</div>
-        <div class="muted" style="margin-top:8px">Vidéos propres à cette personne (remplacent celles de la catégorie si la liste n'est pas vide)</div>${elsHtml('p:' + i, p.elements)}
-        ${!own && catEls ? `<button class="mini" data-act="copycat" data-i="${i}">Partir des vidéos de la catégorie</button>` : ''}
-        <div class="jhead"><strong>Journal des vidéos</strong> <button class="mini" data-act="check1" data-i="${i}">Vérifier cette personne</button></div>${journal(p)}
-      </div></td></tr>`;
+        <td><button class="mini" data-act="open" data-i="${i}">Détails</button></td></tr>`;
     }}).join('') + '</tbody>';
 }
+
+// ---------- Volet de détail d'une personne ----------
+function renderDrawer(){
+  const d = $('drawer'), p = C.ids[cur];
+  document.body.classList.toggle('drawer-open', !!p);
+  if (!p) { d.hidden = true; cur = null; return; }
+  const i = cur, k = catOf(p), {rows, idles} = urlsFor(p), stOf = n => stateOf(rows.filter(r => r.el === n));
+  const own = Array.isArray(p.elements) && p.elements.length, catEls = (C[k]?.elements || []).map(elName);
+  const f = (lab, key, ph) => `<label>${lab}<input data-p="${i}" data-k="${key}" value="${esc(p[key] ?? '')}" placeholder="${esc(ph)}"></label>`;
+  const t = (lab, key) => `<label>${lab}<select data-p="${i}" data-k="${key}" data-tri="1"><option value="">défaut</option><option value="true" ${p[key] === true ? 'selected' : ''}>oui</option><option value="false" ${p[key] === false ? 'selected' : ''}>non</option></select></label>`;
+  const sc = d.scrollTop;
+  d.hidden = false;
+  d.innerHTML = `<div class="dhead">${avatar(p)}<div><h2 id="dname">${esc(p.label || p.id || 'Sans nom')}</h2><div class="muted" id="dsub">${esc(p.id)} · ${k}</div></div>
+      <span id="dstate">${stBadge(p)}</span><button class="mini x" data-act="close" aria-label="Fermer le volet">✕</button></div>
+    <div class="dsec"><h3>Vidéos ${own ? '' : '<small class="muted">celles de la catégorie</small>'}</h3>
+      ${own ? `<div class="muted" style="margin-bottom:4px">Glisse par ⠿ pour l'ordre · clique un nom pour le renommer · ★ = existe en version special (nom à droite, vide = nom par défaut)</div>${elsHtml('p:' + i, p.elements, stOf)}`
+            : `${roPills(catEls, stOf)}<div class="addrow"><button class="mini" data-act="copycat" data-i="${i}">Personnaliser (copier les vidéos de la catégorie)</button></div>${elsHtml('p:' + i, [], null).replace('<div class="els"><span class="muted">aucun élément</span></div>', '')}`}
+    </div>
+    <div class="dsec"><h3>Vidéos d'attente</h3>${roPills(idles, stOf)}</div>
+    <div class="dsec"><h3>Réglages avancés</h3><div class="grid">${f('idleName', 'idleName', 'défaut de la catégorie')}${f('idleUrl', 'idleUrl', 'défaut de la catégorie')}${f('Transition ON', 'specialOn', C[k]?.specialOn || '')}${f('Transition OFF', 'specialOff', C[k]?.specialOff || '')}
+      ${t('Attente special', 'idleSpecial')}${t('Special seules', 'specialOnly')}${t('Mode special (non = jamais)', 'special')}</div></div>
+    <div class="dsec"><h3>Journal <button class="mini" data-act="check1" data-i="${i}">Vérifier</button><button class="mini" data-act="check1" data-force="1" data-i="${i}">Tout retester</button></h3><div id="djournal">${journal(p)}</div></div>`;
+  d.scrollTop = sc;
+}
+const setHH = () => document.documentElement.style.setProperty('--hh', document.querySelector('header').offsetHeight + 'px');
+setHH(); addEventListener('resize', setHH);
+const openDrawer = i => { cur = i; renderPeople(); renderDrawer(); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && cur != null) { cur = null; renderPeople(); renderDrawer(); } });
 
 // ---------- Génération du fichier ----------
 function pretty(v, ind = '', key = ''){
@@ -374,8 +420,8 @@ function check(){
   if (!C.ids.length) w.push('Aucune personne.');
   $('warn').innerHTML = w.map(x => `<li>${esc(x)}</li>`).join('');
 }
-function refreshOut(){ $('code').textContent = output(); check(); }
-function renderAll(){ renderGeneral(); renderCats(); renderPeople(); refreshOut(); }
+function refreshOut(){ check(); refreshStatus(); }
+function renderAll(){ renderGeneral(); renderCats(); renderPeople(); renderDrawer(); refreshOut(); }
 
 // ---------- Modifications ----------
 document.addEventListener('input', e => {
@@ -383,7 +429,13 @@ document.addEventListener('input', e => {
   if (d.eln) {   // renommer une vidéo existante (sans re-rendu, pour garder le curseur)
     const L = listAt(d.eln), k = +d.i, n = t.value.trim().replace(/\.mp4$/i, '');
     t.size = Math.max(4, t.value.length + 1);
-    if (n) L[k] = mkEl(n, elSp(L[k]));
+    if (n) L[k] = mkEl(n, elSp(L[k]), elAlt(L[k]));
+    const a = t.parentElement.querySelector('.alt'); if (a) { a.placeholder = n + sfxOf(d.eln.startsWith('p:') ? C.ids[+d.eln.slice(2)] : {[d.eln.slice(4)]: true}); }
+    if (t.closest('.el')?.dataset.elst != null) t.closest('.el').dataset.elst = n;
+  } else if (d.alt) {
+    const L = listAt(d.alt), k = +d.i;
+    t.size = Math.max(6, (t.value || t.placeholder).length + 1);
+    L[k] = mkEl(elName(L[k]), true, t.value.trim().replace(/\.mp4$/i, ''));
   } else if (d.g) {
     const v = t.value;
     if (d.g === 'unlock') put(C, 'unlock', v.split(/[\s,]+/).filter(Boolean));
@@ -396,7 +448,7 @@ document.addEventListener('input', e => {
     if (k === 'idle') put(c, k, idleVal(t.value)); else if (t.tagName === 'SELECT') put(c, k, triVal(t.value)); else put(c, k, t.value);
   } else if (d.p != null && d.k) {
     const p = C.ids[+d.p], k = d.k;
-    if (k === 'cat') { setCat(p, t.value); renderPeople(); renderCats(); }
+    if (k === 'cat') { setCat(p, t.value); renderPeople(); renderCats(); renderDrawer(); }
     else if (k === 'idle') put(p, k, idleVal(t.value));
     else if (k === 'color') {
       let v = t.value;
@@ -405,6 +457,7 @@ document.addEventListener('input', e => {
     }
     else if (d.tri) put(p, k, triVal(t.value));
     else put(p, k, k === 'id' ? t.value.trim() : t.value);
+    if (+d.p === cur && (k === 'id' || k === 'label') && $('dname')) { $('dname').textContent = p.label || p.id || 'Sans nom'; $('dsub').textContent = p.id + ' · ' + catOf(p); }
   } else if (t.id === 'search' || t.id === 'fcat') { renderPeople(); return; }
   else return;
   refreshOut();
@@ -413,7 +466,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.da
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const a = b.dataset.act, i = +b.dataset.i, path = b.dataset.path;
-  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), !elSp(L[i])); }
+  if (a === 'sp') { const L = listAt(path); L[i] = mkEl(elName(L[i]), !elSp(L[i]), elSp(L[i]) ? '' : elAlt(L[i])); }
   else if (a === 'rm') listAt(path).splice(i, 1);
   else if (a === 'add') {
     const inp = document.querySelector(`[data-add="${path}"]`), L = listAt(path, true), have = new Set(L.map(elName));
@@ -421,8 +474,9 @@ document.addEventListener('click', e => {
     inp.value = '';
   }
   else if (a === 'addcat') C[b.dataset.k] = {url: '', idle: 3, elements: []};
-  else if (a === 'toggle') { opened.has(i) ? opened.delete(i) : opened.add(i); renderPeople(); return; }
-  else if (a === 'check1') { if (!checking) runCheck([C.ids[i]]); return; }
+  else if (a === 'open') { openDrawer(cur === i && !b.classList.contains('st') ? null : i); return; }
+  else if (a === 'close') { openDrawer(null); return; }
+  else if (a === 'check1') { if (!checking) runCheck([C.ids[i]], !!b.dataset.force); return; }
   else if (a === 'copycat') C.ids[i].elements = JSON.parse(JSON.stringify(C[catOf(C.ids[i])]?.elements || []));
   else return;
   renderAll();
@@ -456,11 +510,11 @@ document.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => {
   document.querySelectorAll('[data-tab]').forEach(x => x.setAttribute('aria-selected', x === t));
   document.querySelectorAll('[data-panel]').forEach(p => p.hidden = p.dataset.panel !== t.dataset.tab);
 });
-$('addP').onclick = () => { C.ids.push({id: '', label: ''}); opened.add(C.ids.length - 1); $('search').value = ''; renderAll(); };
+$('addP').onclick = () => { C.ids.push({id: '', label: ''}); cur = C.ids.length - 1; $('search').value = ''; renderAll(); };
 
 // ---------- Copier le fichier généré ----------
 const blink = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => btn.textContent = o, 1400); };
-$('copy').onclick = () => navigator.clipboard.writeText(output()).then(() => blink($('copy'), 'Copié ✓'), () => alert('Copie refusée par le navigateur : sélectionne le texte à droite.'));
+$('copy').onclick = () => navigator.clipboard.writeText(output()).then(() => blink($('copy'), 'Copié ✓'), () => prompt('Copie refusée par le navigateur — copie ce texte à la main :', output()));
 
 // ---------- Démarrage : le cams.js posé à côté de la page ----------
 if (window.CAMS) load(window.CAMS, 'Chargé depuis cams.js — « Copier le fichier » puis colle le résultat dans ton cams.js.');
