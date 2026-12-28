@@ -105,7 +105,7 @@ window.CAMS = {
         "finger_suck",
         "oil",
         "ass",
-        "handjob",
+        "handjob_blowjob",
         "doggy_style",
       ]
     },
@@ -115,8 +115,8 @@ window.CAMS = {
       "idle": ["idle_hair", "idle_head_back", "idle_leg", "idle_stretch"],
       "color": "blond",
       "live": true,
-      "specialOn": "undress",
-      "specialOff": "dress",
+      "specialOn": "level_3_undressing",
+      "specialOff": "level_3_dressing",
       "elements": [
         { "name": "breast", "special": true },
         { "name": "level_2_leg", "special": true },
@@ -124,7 +124,7 @@ window.CAMS = {
         "level_5_nipples_v2",
         "level_6_twerk",
         "level_7_dildo",
-        "handjob_blowjob",
+        "level_8_blowjob"
         "level_9_sex",
       ]
     },
