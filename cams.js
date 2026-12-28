@@ -54,7 +54,7 @@ window.CAMS = {
     {
       "id": "472831",
       "label": "Lilith",
-      "idle": 4,
+      "idle": ["idle_hair.mp4", "idle_wave.mp4"],
       "color": "black",
       "live": true,
       "specialOn": "undress",
